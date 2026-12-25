@@ -844,7 +844,7 @@ export const scans = pgTable(
     promptSetId: uuid("prompt_set_id").references(() => promptSets.id),
     scheduleId: uuid("schedule_id").references(() => schedules.id),
     name: text("name").notNull().default(""),
-    // scan | capture_test | dry_run | calibration | canary
+    // scan | capture_test | dry_run | calibration | canary | request (exchange requests; never a core series)
     kind: text("kind").notNull().default("scan"),
     status: scanStatusEnum("status").notNull(),
     estimate: jsonb("estimate"),
@@ -1288,6 +1288,41 @@ export const campaignAnnotations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("campaign_annotations_campaign_occurred").on(t.campaignId, t.occurredOn)],
+);
+
+/** One prompt request from the exchange folder. The primary key is the bot's own request id, so it can only arrive once. */
+export const exchangeRequests = pgTable(
+  "exchange_requests",
+  {
+    id: uuid("id").primaryKey(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id),
+    campaignId: uuid("campaign_id").references(() => campaigns.id),
+    requestedBy: text("requested_by").notNull(),
+    receivedAt: ts("received_at").notNull(),
+    payload: jsonb("payload").notNull(),
+    sourceSha256: text("source_sha256").notNull(),
+    /** False until the request file has left the inbox, so a crash in between is resumed and not read as a duplicate. */
+    fileSettled: boolean("file_settled").notNull().default(false),
+    promptCount: integer("prompt_count").notNull(),
+    status: text("status").notNull(),
+    reasonCode: text("reason_code"),
+    /** Plain reason that may leave the laptop. */
+    reason: text("reason"),
+    /** Full reason for the Requests page. Never written to the exchange folder. */
+    reasonDetail: text("reason_detail"),
+    history: jsonb("history").notNull().default(sql`'[]'::jsonb`),
+    files: text("files").array().notNull().default(sql`'{}'::text[]`),
+    scanId: uuid("scan_id").references(() => scans.id),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: ts("decided_at"),
+    syncedAt: ts("synced_at"),
+    createdAt: createdAt(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("exchange_requests_org_status").on(t.orgId, t.status, t.createdAt),
+    uniqueIndex("exchange_requests_scan").on(t.scanId).where(sql`${t.scanId} is not null`),
+  ],
 );
 
 export const alerts = pgTable(

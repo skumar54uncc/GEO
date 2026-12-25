@@ -1,8 +1,8 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { NotFoundError, ValidationError, getCampaign } from "@/lib/campaigns";
 import type { Db } from "@/lib/db/pg/client";
-import { campaignAnnotations } from "@/lib/db/pg/schema";
+import { campaignAnnotations, prompts } from "@/lib/db/pg/schema";
 
 export const ANNOTATION_KINDS = ["press_release", "campaign_launch", "content_launch"] as const;
 export type AnnotationKind = (typeof ANNOTATION_KINDS)[number];
@@ -15,10 +15,21 @@ export const annotationKindLabel: Record<AnnotationKind, string> = {
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/** Optional: the page that was changed, and the prompts the change was meant to win. */
+export const changeInput = z
+  .object({
+    url: z.url({ protocol: /^https?$/, error: "Change URL must start with http:// or https://" }).max(2000),
+    changed_on: z.iso.date(),
+    description: z.string().trim().min(1).max(300),
+    target_prompt_ids: z.array(z.uuid()).min(1, "Pick at least one target prompt").max(200),
+  })
+  .strict();
+
 export const annotationInput = z.object({
   kind: z.enum(ANNOTATION_KINDS),
   occurred_on: isoDate,
   note: z.string().trim().min(1).max(2000),
+  change: changeInput.nullish(),
 });
 
 export type AnnotationRow = typeof campaignAnnotations.$inferSelect;
@@ -41,6 +52,14 @@ export async function createCampaignAnnotation(
   if (!parsed.success) {
     throw new ValidationError(parsed.error.issues.map((i) => i.message).join("; "));
   }
+  const change = parsed.data.change ? { ...parsed.data.change, target_prompt_ids: [...new Set(parsed.data.change.target_prompt_ids)] } : null;
+  if (change) {
+    const found = await db
+      .select({ id: prompts.id })
+      .from(prompts)
+      .where(and(eq(prompts.campaignId, opts.campaignId), inArray(prompts.id, change.target_prompt_ids)));
+    if (found.length !== change.target_prompt_ids.length) throw new ValidationError("A target prompt is not in this campaign");
+  }
   const [row] = await db
     .insert(campaignAnnotations)
     .values({
@@ -48,6 +67,7 @@ export async function createCampaignAnnotation(
       kind: parsed.data.kind,
       occurredOn: parsed.data.occurred_on,
       note: parsed.data.note,
+      change,
       createdBy: opts.userId,
     })
     .returning();

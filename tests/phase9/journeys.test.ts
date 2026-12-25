@@ -423,6 +423,32 @@ describe("Phase 9 Playwright journeys (Wave 3)", () => {
     });
   });
 
+  describe("Journey 8: recording a page change", () => {
+    it("an editor adds a change with target prompts on the annotation form", async () => {
+      await resetDatabase();
+      const c = await energyCampaign();
+      const targets = await c.db
+        .insert(prompts)
+        .values(["Best energy schools?", "Energy degrees in NC?"].map((text) => ({ campaignId: c.campaignId, text, provenance: "custom" as const, status: "approved" as const })))
+        .returning({ id: prompts.id });
+      const ctx = await playCookieContext(browser!, server!.baseUrl, await cookieFor("journey8@example.edu", "editor"));
+      const page = await ctx.newPage();
+      await page.goto(`/campaigns/${c.campaignId}/dashboard`);
+      const form = page.getByTestId("campaign-annotations");
+      await expectVisible(form);
+      await form.locator("#ann-date").fill("2026-11-10");
+      await form.locator("#ann-note").fill("Energy page");
+      await form.getByText("We changed a page (optional)").click();
+      await form.locator("#change-url").fill("https://charlotte.edu/energy");
+      expect(await form.getByRole("button", { name: "Add annotation" }).isDisabled()).toBe(true);
+      await form.locator("#change-description").fill("Added an outcomes table");
+      await form.locator("#change-prompts").selectOption(targets.map((t) => t.id));
+      await form.getByRole("button", { name: "Add annotation" }).click();
+      await expectVisible(page.getByTestId("annotation-change").filter({ hasText: "on 2026-11-10: Added an outcomes table (2 target prompts)" }));
+      await ctx.close();
+    });
+  });
+
   describe("Journey 6 — leadership RBAC, budget PDF, demo banner", () => {
     it("viewer logs in via UI; Overview + Budget; PDF; no mutate; demo banner when switched", async () => {
       await resetDatabase();

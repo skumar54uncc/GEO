@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ChangeFields } from "@/components/ChangeFields";
+import { changePayload, changeReady, EMPTY_CHANGE, type ChangeDraft, type SavedChange } from "@/lib/experiments/form";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChartCaption, HowMeasured } from "@/components/HowMeasured";
@@ -641,10 +643,14 @@ export default function CampaignDashboardPage() {
     occurred_on: "",
     note: "",
   });
+  const [change, setChange] = useState<ChangeDraft>(EMPTY_CHANGE);
+  const [changes, setChanges] = useState<Record<string, SavedChange>>({});
 
   const load = useCallback(async () => {
     try {
       setData(await api<Dashboard>(`/api/campaigns/${id}/dashboard`));
+      const saved = await api<{ annotations: Array<{ id: string; change: SavedChange | null }> }>(`/api/campaigns/${id}/annotations`);
+      setChanges(Object.fromEntries(saved.annotations.flatMap((a) => (a.change ? [[a.id, a.change]] : []))));
     } catch (err) {
       setMessage({ tone: "error", text: err instanceof Error ? err.message : String(err) });
     }
@@ -691,8 +697,9 @@ export default function CampaignDashboardPage() {
     try {
       await api(`/api/campaigns/${id}/annotations`, {
         method: "POST",
-        body: JSON.stringify(annForm),
+        body: JSON.stringify({ ...annForm, change: changePayload(change, annForm.occurred_on) }),
       });
+      setChange(EMPTY_CHANGE);
       setAnnForm({ ...annForm, occurred_on: "", note: "" });
       setMessage({ tone: "ok", text: "Annotation added." });
       await load();
@@ -976,6 +983,11 @@ export default function CampaignDashboardPage() {
                   <Badge tone="muted">{a.kind.replace(/_/g, " ")}</Badge>
                   <span>{a.occurredOn}</span>
                   <span>{a.note}</span>
+                  {changes[a.id] ? (
+                    <span className="text-uncc-ink/70" data-testid="annotation-change">
+                      Changed {changes[a.id].url} on {changes[a.id].changed_on}: {changes[a.id].description} ({changes[a.id].target_prompt_ids.length} target prompts)
+                    </span>
+                  ) : null}
                   {role === "editor" || role === "admin" ? (
                     <Button size="sm" variant="ghost" onClick={() => removeAnnotation(a.id)}>
                       Delete
@@ -1019,8 +1031,9 @@ export default function CampaignDashboardPage() {
                   onChange={(e) => setAnnForm({ ...annForm, note: e.target.value })}
                 />
               </div>
+              <ChangeFields campaignId={id} value={change} onChange={setChange} />
               <div className="flex items-end">
-                <Button onClick={addAnnotation} disabled={!annForm.occurred_on || !annForm.note.trim()}>
+                <Button onClick={addAnnotation} disabled={!annForm.occurred_on || !annForm.note.trim() || !changeReady(change)}>
                   Add annotation
                 </Button>
               </div>

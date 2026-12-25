@@ -1284,6 +1284,8 @@ export const campaignAnnotations = pgTable(
     kind: text("kind").notNull(),
     occurredOn: date("occurred_on").notNull(),
     note: text("note").notNull(),
+    /** A page we changed and the prompts it was meant to win. Compared before and after in lib/experiments. */
+    change: jsonb("change").$type<{ url: string; changed_on: string; description: string; target_prompt_ids: string[] } | null>(),
     createdBy: uuid("created_by").references(() => users.id),
     createdAt: createdAt(),
   },

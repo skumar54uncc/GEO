@@ -23,6 +23,7 @@ export const GET = withRole<Params>("viewer", async (_req, { user, params }) => 
         kind_label: annotationKindLabel[r.kind as keyof typeof annotationKindLabel] ?? r.kind,
         occurred_on: r.occurredOn,
         note: r.note,
+        change: r.change ?? null,
         created_at: r.createdAt.toISOString(),
       })),
     });
@@ -51,7 +52,7 @@ export const POST = withRole<Params>("editor", async (req, { user, params }) => 
       action: "annotation.create",
       entityType: "campaign_annotation",
       entityId: row.id,
-      after: { kind: row.kind, occurred_on: row.occurredOn, note: row.note },
+      after: { kind: row.kind, occurred_on: row.occurredOn, note: row.note, ...(row.change ? { change: row.change } : {}) },
     });
     return NextResponse.json({ annotation: row }, { status: 201 });
   } catch (err) {

@@ -104,6 +104,27 @@ If paused, record `scanId`, `pausedReason`, and alert payloads before resume or 
 
 ---
 
+## Optional: Perplexity UI series (Bright Data)
+
+The pilot does not need this. It adds a second Perplexity series, captured from the Perplexity app, beside the normal one.
+
+**Check first.** When this was written (2026-12-25), Bright Data's docs said its Perplexity scraper had been unavailable since 2026-11-10 and returned no successful results: [release notes](https://docs.brightdata.com/release-notes.md). Don't turn this on until they say it is back.
+
+1. Run `npm run db:backup`, then `npm run db:migrate` (adds the `provider_triggers` table).
+2. In `.env.local`, set `PERPLEXITY_UI_PROVIDER=brightdata` and `BRIGHTDATA_API_KEY`. Restart the app and the worker.
+3. Set the price. Until Bright Data confirms the price per Perplexity record, every estimate says **PRICE NEEDED** and cannot be approved. Once confirmed, put it in `BRIGHTDATA_PER_RECORD_USD` in `lib/capture/pricing.ts` with the source and date, or as the provider's unit price in Settings. Zero is treated as unknown.
+4. Run `npm run brightdata:smoke`. It prints the estimate and calls nothing.
+5. Run `npm run brightdata:smoke -- --approve`. It makes one paid call. Compare the stored raw payload with the field names in `lib/capture/adapters/brightdata.ts`, because the public docs don't state them.
+6. Plan a scan as usual. The estimate shows two Perplexity rows. Caps start at $10 a month and $5 a scan.
+
+**Canary failure.** One Bright Data draw runs before the rest. If it fails you see a `canary_failed` alert naming `perplexity / ui_provider`, and the scan ends as `partial`. That series is dropped and every other series still runs. An empty answer or a renamed answer field also fails the canary.
+
+**Region.** Only a country can be sent. These answers are **US-level, not Charlotte**, are stored with `region_honored = no`, and never appear in a Charlotte headline.
+
+**Turning it off.** Set `PERPLEXITY_UI_PROVIDER=off` and restart. Scans and retries planned while it was on then get blocked draws for that series; nothing is called.
+
+**Timing.** A draw can take up to 8 minutes, two at a time. The worker's job limit is 4 hours, so try a small prompt set first.
+
 ## Rehearsal (fixtures only)
 
 ```bash

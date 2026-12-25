@@ -3,6 +3,11 @@
 ## 2026-12-25: Wave 9 — Bright Data for Perplexity (optional, off by default)
 
 - A1: Bright Data approved by campus IT, written confirmation dated [DATE], held by Shailesh. The "banned" wording is removed from PROVIDERS, ARCHITECTURE and FUNDING_BRIEF. Older changelog entries keep it as history.
+- A second, optional Perplexity series (`ui_provider`) sits behind `PERPLEXITY_UI_PROVIDER`. With the flag off, routes and estimates match output generated from the `v1.0-rc3` tag byte for byte.
+- A trigger journal (migration 0018, `provider_triggers`) means one paid trigger per draw, whatever crashes. The key is stripped from every stored result.
+- The series is US-level, not Charlotte. It is labelled that way in the UI and PDF and is kept out of headlines, competitor shares and question counts.
+- Price is unconfirmed, so estimates say PRICE NEEDED and cannot be approved. Bright Data's docs listed the Perplexity scraper as unavailable on 2026-12-25, so the live API is untested.
+- New: `npm run brightdata:smoke`, one paid draw, only with `--approve`.
 
 ## 2026-11-11: M5 — CI journeys fail hard if Chromium cannot launch
 

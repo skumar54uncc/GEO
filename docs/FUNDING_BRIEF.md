@@ -33,6 +33,7 @@ Claude and Perplexity use API capture with web search (medium fidelity). They ar
 | DataForSEO top-up | $50 one time |
 | Fireworks prepaid | $25 one time, auto top-up off |
 | **Total cash** | **$75** |
+| Optional add-on, not needed for the pilot: Bright Data (Perplexity app capture) | PRICE NEEDED; capped in Scout at $10/mo and $5 per scan |
 | Expected pilot spend | Capture up to $12.89, plus judging measured during the pilot within the $25 cap |
 
 ---
@@ -60,6 +61,8 @@ Planning USD uses Fireworks serverless prices (source: docs.fireworks.ai/serverl
 | DeepSeek V4.1 Flash ($0.30 / $1.20 per 1M) | $15.11/mo | $71.75/mo |
 
 **Planning total:** capture $150.22/mo plus judging = **$165/mo** (Flash typical) to **$528/mo** (Qwen upper). Never treat $150.22 as the total.
+
+**Optional add-on, not in any total above:** a second Perplexity series from the Perplexity app through Bright Data. The core sets would use 708 records a month (118 prompts x 3 answers x 2 runs) and personas 341 more. PRICE NEEDED: the price per Perplexity record is not confirmed, and Bright Data's docs listed that service as unavailable on 2026-12-25. The pilot does not need it.
 
 Yearly capture alone: $1,802.60. Judging adds the range above x 12 after the pilot measures the real rate.
 

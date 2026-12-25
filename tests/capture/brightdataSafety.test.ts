@@ -149,7 +149,7 @@ describe("B5: Bright Data safety", () => {
     expect(html).not.toMatch(/<script|<img|<b>/);
     const urls = (await c.db.select().from(citations).where(eq(citations.drawId, out.drawId))).map((x) => x.url);
     expect(urls).toEqual(["https://ok.example/a", "http://169.254.169.254/latest/meta-data/"]);
-    const page = await fetchCitationDocument(urls[1]);
+    const page = await fetchCitationDocument(urls[1], { userAgent: "test-agent" });
     expect(page.status).toBe("blocked");
   });
 

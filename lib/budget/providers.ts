@@ -40,6 +40,20 @@ function round4(n: number): number {
   return Math.round(n * 10000) / 10000;
 }
 
+/** Charlotte, for pricing only. */
+export const ESTIMATE_REGION = {
+  id: "estimate",
+  label: CHARLOTTE_REGION.label,
+  country: CHARLOTTE_REGION.country,
+  state: CHARLOTTE_REGION.state,
+  city: CHARLOTTE_REGION.city,
+  language: CHARLOTTE_REGION.language,
+  serpLocation: CHARLOTTE_REGION.serpLocation,
+  latitude: Number(CHARLOTTE_REGION.latitude),
+  longitude: Number(CHARLOTTE_REGION.longitude),
+  timezone: CHARLOTTE_REGION.timezone,
+};
+
 /**
  * Cost of one draw on each primary route, keyed by provider.
  * Only primary routes are scheduled for the pilot / steady-state estimate.
@@ -50,18 +64,6 @@ export function primaryRouteUsdPerDrawByProvider(): Record<ProviderId, number | 
     ProviderId,
     number | null
   >;
-  const region = {
-    id: "estimate",
-    label: CHARLOTTE_REGION.label,
-    country: CHARLOTTE_REGION.country,
-    state: CHARLOTTE_REGION.state,
-    city: CHARLOTTE_REGION.city,
-    language: CHARLOTTE_REGION.language,
-    serpLocation: CHARLOTTE_REGION.serpLocation,
-    latitude: Number(CHARLOTTE_REGION.latitude),
-    longitude: Number(CHARLOTTE_REGION.longitude),
-    timezone: CHARLOTTE_REGION.timezone,
-  };
   for (const engine of Object.keys(ROUTES) as Engine[]) {
     const route = ROUTES[engine].primary;
     const adapter = createAdapter(route.provider);
@@ -70,7 +72,7 @@ export function primaryRouteUsdPerDrawByProvider(): Record<ProviderId, number | 
       engine: route.engine,
       runner: route.runner,
       prompt: "estimate",
-      region,
+      region: ESTIMATE_REGION,
       drawIndex: 1,
     });
     if (est.usd === null) {

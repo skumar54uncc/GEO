@@ -1,0 +1,326 @@
+{
+  "ROUTES": {
+    "chatgpt": {
+      "primary": {
+        "engine": "chatgpt",
+        "runner": "ui_provider",
+        "provider": "dataforseo"
+      },
+      "fallback": {
+        "engine": "chatgpt",
+        "runner": "api_search",
+        "provider": "openai"
+      },
+      "parametric": {
+        "engine": "chatgpt",
+        "runner": "api_parametric",
+        "provider": "dataforseo"
+      },
+      "parity": []
+    },
+    "gemini": {
+      "primary": {
+        "engine": "gemini",
+        "runner": "ui_provider",
+        "provider": "dataforseo"
+      },
+      "fallback": {
+        "engine": "gemini",
+        "runner": "api_search",
+        "provider": "gemini"
+      },
+      "parametric": {
+        "engine": "gemini",
+        "runner": "api_parametric",
+        "provider": "dataforseo"
+      },
+      "parity": []
+    },
+    "perplexity": {
+      "primary": {
+        "engine": "perplexity",
+        "runner": "api_search",
+        "provider": "dataforseo"
+      },
+      "fallback": {
+        "engine": "perplexity",
+        "runner": "api_search",
+        "provider": "perplexity"
+      },
+      "parametric": {
+        "engine": "perplexity",
+        "runner": "api_parametric",
+        "provider": "dataforseo"
+      },
+      "parity": []
+    },
+    "claude": {
+      "primary": {
+        "engine": "claude",
+        "runner": "api_search",
+        "provider": "dataforseo"
+      },
+      "fallback": {
+        "engine": "claude",
+        "runner": "api_search",
+        "provider": "anthropic"
+      },
+      "parametric": {
+        "engine": "claude",
+        "runner": "api_parametric",
+        "provider": "dataforseo"
+      },
+      "parity": []
+    },
+    "google_aio": {
+      "primary": {
+        "engine": "google_aio",
+        "runner": "serp_provider",
+        "provider": "dataforseo"
+      },
+      "fallback": {
+        "engine": "google_aio",
+        "runner": "serp_provider",
+        "provider": "serpapi"
+      },
+      "parametric": null,
+      "parity": [
+        {
+          "engine": "google_aio",
+          "runner": "serp_provider",
+          "provider": "serpapi"
+        },
+        {
+          "engine": "google_aio",
+          "runner": "serp_provider",
+          "provider": "local_serp"
+        }
+      ]
+    },
+    "google_ai_mode": {
+      "primary": {
+        "engine": "google_ai_mode",
+        "runner": "serp_provider",
+        "provider": "dataforseo"
+      },
+      "fallback": null,
+      "parametric": null,
+      "parity": []
+    }
+  },
+  "allRoutes": [
+    {
+      "engine": "chatgpt",
+      "runner": "ui_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "chatgpt",
+      "runner": "api_search",
+      "provider": "openai"
+    },
+    {
+      "engine": "chatgpt",
+      "runner": "api_parametric",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "gemini",
+      "runner": "ui_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "gemini",
+      "runner": "api_search",
+      "provider": "gemini"
+    },
+    {
+      "engine": "gemini",
+      "runner": "api_parametric",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "perplexity",
+      "runner": "api_search",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "perplexity",
+      "runner": "api_search",
+      "provider": "perplexity"
+    },
+    {
+      "engine": "perplexity",
+      "runner": "api_parametric",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "claude",
+      "runner": "api_search",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "claude",
+      "runner": "api_search",
+      "provider": "anthropic"
+    },
+    {
+      "engine": "claude",
+      "runner": "api_parametric",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "google_aio",
+      "runner": "serp_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "google_aio",
+      "runner": "serp_provider",
+      "provider": "serpapi"
+    },
+    {
+      "engine": "google_aio",
+      "runner": "serp_provider",
+      "provider": "local_serp"
+    },
+    {
+      "engine": "google_ai_mode",
+      "runner": "serp_provider",
+      "provider": "dataforseo"
+    }
+  ],
+  "plannedRoutes": [
+    {
+      "engine": "chatgpt",
+      "runner": "ui_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "gemini",
+      "runner": "ui_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "perplexity",
+      "runner": "api_search",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "claude",
+      "runner": "api_search",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "google_aio",
+      "runner": "serp_provider",
+      "provider": "dataforseo"
+    },
+    {
+      "engine": "google_ai_mode",
+      "runner": "serp_provider",
+      "provider": "dataforseo"
+    }
+  ],
+  "plannedDraws": 3,
+  "estimate": {
+    "cells": [
+      {
+        "engine": "chatgpt",
+        "runner": "ui_provider",
+        "provider": "dataforseo",
+        "fidelity": "high",
+        "draws": 37,
+        "usdEach": 0.004,
+        "usd": 0.148,
+        "note": null,
+        "missingConfig": [],
+        "experimental": false
+      },
+      {
+        "engine": "gemini",
+        "runner": "ui_provider",
+        "provider": "dataforseo",
+        "fidelity": "high",
+        "draws": 37,
+        "usdEach": 0.004,
+        "usd": 0.148,
+        "note": null,
+        "missingConfig": [],
+        "experimental": false
+      },
+      {
+        "engine": "perplexity",
+        "runner": "api_search",
+        "provider": "dataforseo",
+        "fidelity": "medium",
+        "draws": 37,
+        "usdEach": 0.0636,
+        "usd": 2.3532,
+        "note": "perplexity via DataForSEO LLM Responses with web search (medium fidelity, not the UI)",
+        "missingConfig": [],
+        "experimental": false
+      },
+      {
+        "engine": "claude",
+        "runner": "api_search",
+        "provider": "dataforseo",
+        "fidelity": "medium",
+        "draws": 37,
+        "usdEach": 0.0636,
+        "usd": 2.3532,
+        "note": "claude via DataForSEO LLM Responses with web search (medium fidelity, not the UI)",
+        "missingConfig": [],
+        "experimental": false
+      },
+      {
+        "engine": "google_aio",
+        "runner": "serp_provider",
+        "provider": "dataforseo",
+        "fidelity": "high",
+        "draws": 37,
+        "usdEach": 0.004,
+        "usd": 0.148,
+        "note": "includes load_async_ai_overview",
+        "missingConfig": [],
+        "experimental": false
+      },
+      {
+        "engine": "google_ai_mode",
+        "runner": "serp_provider",
+        "provider": "dataforseo",
+        "fidelity": "high",
+        "draws": 37,
+        "usdEach": 0.004,
+        "usd": 0.148,
+        "note": null,
+        "missingConfig": [],
+        "experimental": false
+      }
+    ],
+    "canaryDraws": 6,
+    "totalDraws": 222,
+    "totalUsd": 5.2984,
+    "regionCount": 1,
+    "usdPerRegion": 5.2984,
+    "refusals": []
+  },
+  "perDraw": {
+    "dataforseo": 0.1432,
+    "serpapi": 0,
+    "local_serp": 0,
+    "perplexity": 0,
+    "openai": 0,
+    "anthropic": 0,
+    "gemini": 0
+  },
+  "pilotShares": {
+    "dataforseo": 12.888,
+    "serpapi": 0,
+    "local_serp": 0,
+    "perplexity": 0,
+    "openai": 0,
+    "anthropic": 0,
+    "gemini": 0
+  }
+}

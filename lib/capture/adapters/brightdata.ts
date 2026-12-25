@@ -3,7 +3,7 @@ import { asArray, asRecord, httpJson, num, sleep, str, type HttpResult } from ".
 import { BRIGHTDATA_PER_RECORD_USD } from "../pricing";
 import { regionHonored } from "../regions";
 import { errorResult, type CaptureCitation, type CaptureRequest, type CaptureResult, type ProviderAdapter } from "../types";
-import { depsOf, httpFailure, missingVars, type AdapterDeps } from "./common";
+import { depsOf, httpFailure, missingVars, type AdapterDeps, type Env } from "./common";
 
 /**
  * Perplexity app answers through Bright Data's dataset API. Bright Data runs the browser; Scout only calls the API.
@@ -22,6 +22,10 @@ const POLL_EVERY_MS = 10_000;
 const RATE_LIMITED_WAIT_MS = 30_000;
 /** The id goes into a URL path, and it comes from an untrusted response. */
 const JOB_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+export function perplexityUiEnabled(env: Env): boolean {
+  return env.PERPLEXITY_UI_PROVIDER?.trim() === "brightdata";
+}
 
 type Deps = AdapterDeps & { sleep?: (ms: number) => Promise<void>; now?: () => number; perRecordUsd?: number | null };
 type ParseOpts = { latencyMs: number; raw: unknown; perRecordUsd: number | null };
@@ -65,7 +69,8 @@ export function createBrightDataAdapter(deps: Deps = {}): ProviderAdapter {
   const wait = deps.sleep ?? sleep;
   const now = deps.now ?? Date.now;
   const perRecordUsd = deps.perRecordUsd === undefined ? BRIGHTDATA_PER_RECORD_USD : deps.perRecordUsd;
-  const missingConfig = () => missingVars(env(), ["BRIGHTDATA_API_KEY"]);
+  // The flag is checked here too, so an old scan or a retry cannot call the API after it is switched off.
+  const missingConfig = () => [...(perplexityUiEnabled(env()) ? [] : ["PERPLEXITY_UI_PROVIDER=brightdata"]), ...missingVars(env(), ["BRIGHTDATA_API_KEY"])];
 
   return {
     id: "brightdata",

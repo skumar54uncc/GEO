@@ -1,5 +1,5 @@
 import { createAnthropicAdapter } from "./adapters/anthropic";
-import { createBrightDataAdapter } from "./adapters/brightdata";
+import { createBrightDataAdapter, perplexityUiEnabled } from "./adapters/brightdata";
 import type { AdapterDeps } from "./adapters/common";
 import { createDataForSeoAdapter } from "./adapters/dataforseo";
 import { createGeminiAdapter } from "./adapters/gemini";
@@ -63,6 +63,15 @@ export const ROUTES: Record<Engine, { primary: Route; fallback: Route | null; pa
   },
 };
 
+/**
+ * Extra series that are off by default. They run beside the primary route as their own series and never replace it.
+ * PERPLEXITY_UI_PROVIDER: "off" (default) or "brightdata". Anything else counts as off.
+ */
+export function optionalRoutes(env: Record<string, string | undefined> = process.env): Route[] {
+  if (!perplexityUiEnabled(env)) return [];
+  return [{ engine: "perplexity", runner: "ui_provider", provider: "brightdata" }];
+}
+
 export function createAdapter(id: ProviderId, deps: AdapterDeps = {}): ProviderAdapter {
   switch (id) {
     case "dataforseo":
@@ -106,5 +115,6 @@ export function allRoutes(): Route[] {
       }
     }
   }
+  out.push(...optionalRoutes());
   return out;
 }

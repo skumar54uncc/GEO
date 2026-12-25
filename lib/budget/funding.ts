@@ -5,9 +5,10 @@ import type { Db } from "@/lib/db/pg/client";
 import { costLedger, organizations, providerAccounts } from "@/lib/db/pg/schema";
 import { spentThisMonth } from "@/lib/cost/guard";
 import { ensureCaptureProviders } from "@/lib/capture/accounts";
-import type { ProviderId } from "@/lib/capture/registry";
+import { createAdapter, optionalRoutes, type ProviderId } from "@/lib/capture/registry";
 import {
   BUDGET_PROVIDER_META,
+  ESTIMATE_REGION,
   primaryRouteUsdPerDrawByProvider,
   providerShareForPrompts,
   type ProviderBudgetRole,
@@ -187,8 +188,17 @@ export async function buildFundingPage(db: Db, orgId: string): Promise<FundingPa
     const monthlyBudgetUsd = a?.monthlyBudgetUsd == null ? null : Number(a.monthlyBudgetUsd);
     const perScanCapUsd = a?.perScanCapUsd == null ? null : Number(a.perScanCapUsd);
     const spentThisMonthUsd = a ? await spentThisMonth(db, orgId, a.provider) : 0;
-    const pilotShareUsd = pilotShares[meta.id] ?? 0;
-    const monthlyShareUsd = monthlyShares[meta.id] ?? 0;
+    let pilotShareUsd: number | null = pilotShares[meta.id] ?? 0;
+    let monthlyShareUsd: number | null = monthlyShares[meta.id] ?? 0;
+    const optional = optionalRoutes().find((r) => r.provider === meta.id);
+    if (optional) {
+      const price = createAdapter(meta.id).estimate({ drawId: "estimate-only", engine: optional.engine, runner: optional.runner, prompt: "estimate", region: ESTIMATE_REGION, drawIndex: 1 }).usd ?? (Number(a?.creditUnitUsd) || null);
+      pilotShareUsd = price === null ? null : round4(price * 3 * pilotPrompts);
+      monthlyShareUsd = price === null ? null : round4(price * 3 * (corePromptsAll * 2 + personaPromptsAll / 3));
+      capWarnings.push(
+        `The optional ${meta.displayName} series is on and is not in the totals on this page. ${price === null ? "PRICE NEEDED: its cost is unknown." : "See its row below."}`,
+      );
+    }
 
     let estimateExceedsCap = false;
     let capWarning: string | null = null;

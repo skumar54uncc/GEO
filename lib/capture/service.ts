@@ -8,7 +8,7 @@ import { ensureCaptureProviders } from "./accounts";
 import { parityStatus } from "./adapters/localSerp";
 import { CANARY_TAG } from "./canary";
 import { CHARLOTTE_REGION, ensureNamedRegion, listRegions, loadRegion } from "./regions";
-import { allRoutes, createAdapter, PROVIDER_IDS, ROUTES, type ProviderId, type Route } from "./registry";
+import { allRoutes, createAdapter, optionalRoutes, PROVIDER_IDS, ROUTES, type ProviderId, type Route } from "./registry";
 import { captureDraw, estimateUsd, type DrawPlan } from "./run";
 import { fidelityFor, type Engine, type Runner } from "./types";
 
@@ -79,6 +79,7 @@ function roleOf(r: Route): string {
   if (same(e.primary)) return "primary";
   if (same(e.fallback)) return "fallback";
   if (same(e.parametric)) return "parametric";
+  if (optionalRoutes().some((o) => o.engine === r.engine && same(o))) return "optional";
   return "parity";
 }
 
@@ -255,6 +256,7 @@ export async function batchSpec(db: Db, orgId: string, body: Record<string, unkn
       if (!ROUTES[e]) throw new CaptureInputError(`Unknown engine ${e}`);
       return ROUTES[e].primary;
     });
+    routes.push(...optionalRoutes().filter((r) => engines.includes(r.engine)));
   }
   const regionIds = Array.isArray(body.region_ids) && body.region_ids.length ? body.region_ids.map(String) : [(await ensureNamedRegion(db, CHARLOTTE_REGION)).id];
   const drawsN = body.draws === undefined ? 3 : Number(body.draws);

@@ -4,6 +4,7 @@ import { campaigns, promptSets, recommendations, scans } from "@/lib/db/pg/schem
 import { fidelityFor } from "@/lib/capture/types";
 import { LEGACY_SCAN_NAME } from "@/lib/db/pg/bootstrap";
 import { loadScanDraws } from "@/lib/metrics/load";
+import { charlotteSeries, usLevelSeries } from "@/lib/ui/regionCaveat";
 import { headlineCells, loadPersonaMetaForDraws, rollupLoaded } from "@/lib/metrics/rollup";
 
 export type OverviewCampaignCard = {
@@ -33,6 +34,8 @@ export type OverviewCampaignCard = {
     tooFewPrompts: boolean;
     approximate: boolean;
   }>;
+  /** Series measured at country level. Shown apart, never as a Charlotte headline. */
+  usLevel: OverviewCampaignCard["headlines"];
   openRecommendations: number;
   partial: boolean;
   unjudgedCount: number;
@@ -69,6 +72,7 @@ export async function buildOverview(db: Db, orgId: string): Promise<{ campaigns:
         latestScan: null,
         promptSetHash: null,
         headlines: [],
+        usLevel: [],
         openRecommendations: 0,
         partial: false,
         unjudgedCount: 0,
@@ -82,6 +86,7 @@ export async function buildOverview(db: Db, orgId: string): Promise<{ campaigns:
       : [null];
 
     let headlines: OverviewCampaignCard["headlines"] = [];
+    let usLevel: OverviewCampaignCard["headlines"] = [];
     let partial = latest.status === "partial";
     let unjudgedCount = 0;
     try {
@@ -89,7 +94,7 @@ export async function buildOverview(db: Db, orgId: string): Promise<{ campaigns:
       unjudgedCount = loaded.excluded.unjudged;
       const personaMeta = await loadPersonaMetaForDraws(db, loaded.draws);
       const rollup = rollupLoaded(loaded, { personaMeta, iterations: 200 });
-      headlines = headlineCells(rollup.cells).map((cell) => ({
+      const series = headlineCells(rollup.cells).map((cell) => ({
         engine: cell.key.engine,
         runner: cell.key.runner,
         fidelity: fidelityFor(cell.key.runner),
@@ -103,6 +108,8 @@ export async function buildOverview(db: Db, orgId: string): Promise<{ campaigns:
         tooFewPrompts: Boolean(cell.promptsWon?.tooFewPrompts),
         approximate: Boolean(cell.promptsWon?.approximate),
       }));
+      headlines = charlotteSeries(series);
+      usLevel = usLevelSeries(series);
       if (loaded.excluded.unjudged > 0) partial = true;
     } catch {
       partial = true;
@@ -130,6 +137,7 @@ export async function buildOverview(db: Db, orgId: string): Promise<{ campaigns:
       },
       promptSetHash: set?.sha256 ?? null,
       headlines,
+      usLevel,
       openRecommendations: Number(open),
       partial,
       unjudgedCount,

@@ -39,6 +39,7 @@ import type { TrendScanPoint } from "@/lib/metrics/visibilityChart";
 import type { OverviewQuestionRow } from "@/lib/overview/questions";
 import { accuracyKpiBadge, kpiStatusFromComparison } from "@/lib/ui/kpiStatus";
 import { enginePlain, formatScanDate, runnerPlain, shortHash } from "@/lib/ui/labels";
+import { charlotteSeries, seriesPlain, usLevelSeries } from "@/lib/ui/regionCaveat";
 
 type OverviewCard = {
   campaignId: string;
@@ -182,7 +183,7 @@ export default function OverviewPage() {
         const dash = await dashRes.json();
         if (dashRes.ok) {
           setDashboard(dash as Dashboard);
-          const cells = (dash as Dashboard).promptSets?.[0]?.rollup?.cells ?? [];
+          const cells = charlotteSeries((dash as Dashboard).promptSets?.[0]?.rollup?.cells ?? []);
           const first = cells.find(
             (c: { key: { branded: boolean; personaId: string | null; regionId: string | null } }) =>
               !c.key.branded && !c.key.personaId && !c.key.regionId,
@@ -210,10 +211,13 @@ export default function OverviewPage() {
   const view = dashboard?.promptSets?.[0] ?? null;
   const orgBrandName = dashboard?.organization?.brandName ?? "";
 
-  const cells = useMemo(() => {
+  const overallCells = useMemo(() => {
     const all = view?.rollup.cells ?? [];
     return all.filter((c) => !c.key.branded && c.key.personaId == null && c.key.personaGroup == null && c.key.regionId == null);
   }, [view]);
+  // US-level series are named on their own line and never feed a headline number on this page.
+  const cells = useMemo(() => charlotteSeries(overallCells), [overallCells]);
+  const usLevel = useMemo(() => usLevelSeries(overallCells), [overallCells]);
 
   const engines = useMemo(() => {
     const chat = ["chatgpt", "gemini", "claude", "perplexity"];
@@ -407,6 +411,16 @@ export default function OverviewPage() {
         })}
         {active ? <span className="ml-1.5">· {runnerPlain(active.key.runner)}</span> : null}
       </div>
+      {surface === "chat" && usLevel.length ? (
+        <div className="text-[12.5px] text-scout-muted" data-testid="us-level-series">
+          {usLevel.map((c) => (
+            <p key={`${c.key.engine}|${c.key.runner}`}>
+              Measured separately: {seriesPlain(c.key.engine, c.key.runner)}.{" "}
+              {c.promptsWon ? <MetricValueScout value={c.promptsWon} showRaw={showRaw} canShowRaw={canShowRaw} grey={c.tooFewDraws} /> : null}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       {!active ? (
         <EmptyState title="No judged answers for this surface">

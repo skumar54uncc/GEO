@@ -16,6 +16,7 @@ import {
   type FeatureFlags,
 } from "@/lib/citations/pageDisplay";
 import { enginePlain, fidelityPlain, formatScanDate, runnerPlain } from "@/lib/ui/labels";
+import { regionCaveat } from "@/lib/ui/regionCaveat";
 
 type AnswerRow = {
   drawId: string;
@@ -407,6 +408,9 @@ export default function AnswersPage() {
                       <Badge tone="muted">{enginePlain(selected.draw.engine)}</Badge>
                       <Badge tone="muted">{runnerPlain(selected.draw.runner)}</Badge>
                       <Badge tone="muted">{fidelityPlain(selected.draw.fidelity)}</Badge>
+                      {regionCaveat(selected.draw.engine, selected.draw.runner) ? (
+                        <Badge tone="gold">{regionCaveat(selected.draw.engine, selected.draw.runner)}</Badge>
+                      ) : null}
                     </div>
                     {selected.judge?.sentiment ? (
                       <section data-testid="answer-sentiment" className="rounded border border-scout-border bg-scout-page/60 p-3 text-sm">

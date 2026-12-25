@@ -2,6 +2,7 @@ import { ROUTES } from "@/lib/capture/registry";
 import type { Engine, Runner } from "@/lib/capture/types";
 import type { LeadershipPdfInput } from "@/lib/exports/leadershipPdf";
 import type { CampaignTarget } from "@/lib/metrics/rollup";
+import { usLevelSeries } from "@/lib/ui/regionCaveat";
 
 export type PdfCell = {
   engine: string;
@@ -72,6 +73,7 @@ export type LeadershipPdfInputOpts = {
 /** Shared builder for the HTTP route and demo save script. */
 export function leadershipPdfInputFromCells(opts: LeadershipPdfInputOpts): LeadershipPdfInput {
   const engines = filterPrimaryEngineCells(opts.cells);
+  const usLevelEngines = usLevelSeries(opts.cells);
   const headline = pickHeadlineCell(opts.cells, opts.target);
   return {
     organization: opts.organization,
@@ -80,6 +82,7 @@ export function leadershipPdfInputFromCells(opts: LeadershipPdfInputOpts): Leade
     trendLabel: opts.trendLabel,
     previousScanDate: opts.previousScanDate ?? null,
     engines,
+    usLevelEngines,
     analystNote: opts.analystNote,
     baselineDate: opts.baselineDate,
     target: opts.target,

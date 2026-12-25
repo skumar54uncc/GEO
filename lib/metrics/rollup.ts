@@ -8,6 +8,7 @@
  * valid draws); a region cell only counts draws whose region_honored is yes or unknown. personaId null means no
  * persona filter.
  */
+import { isCountryOnlySeries } from "@/lib/capture/countryOnly";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getCampaign } from "@/lib/campaigns";
 import type { Db } from "@/lib/db/pg/client";
@@ -626,7 +627,7 @@ export async function rollupCampaignDashboard(db: Db, opts: { orgId: string; cam
     if (latestLoaded) {
       const chatDraws = latestLoaded.draws.filter(
         (d) => !d.branded && !d.personaId && ENGINE_INDEX[d.engine] === ("chat" as SearchIndex),
-      );
+      ).filter((d) => !isCountryOnlySeries(d));
       const googleDraws = latestLoaded.draws.filter(
         (d) => !d.branded && !d.personaId && ENGINE_INDEX[d.engine] === ("google" as SearchIndex),
       );

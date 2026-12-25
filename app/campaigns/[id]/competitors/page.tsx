@@ -14,7 +14,8 @@ import { fidelityFor } from "@/lib/capture/types";
 import type { CompetitorIndexSeries } from "@/lib/metrics/competitorsTrend";
 import type { CellRollup } from "@/lib/metrics/rollup";
 import { safeHref } from "@/lib/url/safeHref";
-import { enginePlain, formatScanDate, runnerPlain } from "@/lib/ui/labels";
+import { formatScanDate } from "@/lib/ui/labels";
+import { seriesPlain } from "@/lib/ui/regionCaveat";
 
 type Dashboard = {
   campaign: { id: string; name: string; topic: string };
@@ -268,7 +269,7 @@ export default function CompetitorsPage() {
                           className={`border-b border-scout-border align-top ${c.tooFewDraws ? "text-scout-muted/80" : ""}`}
                         >
                           <td className="px-3 py-2">
-                            {enginePlain(c.key.engine)} · {runnerPlain(c.key.runner)}
+                            {seriesPlain(c.key.engine, c.key.runner)}
                             <div className="text-xs text-scout-muted">{c.key.index} index</div>
                             <ChartCaption
                               context={{

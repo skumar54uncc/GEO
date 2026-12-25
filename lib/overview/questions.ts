@@ -1,3 +1,4 @@
+import { isCountryOnlySeries } from "@/lib/capture/countryOnly";
 import { inArray } from "drizzle-orm";
 import type { Db } from "@/lib/db/pg/client";
 import { prompts, scans } from "@/lib/db/pg/schema";
@@ -84,7 +85,7 @@ export async function listOverviewQuestions(
   const byPrompt = new Map<string, MetricDraw[]>();
   for (const d of loaded.draws) {
     if (!includeBranded && d.branded) continue;
-    if (d.personaId) continue;
+    if (d.personaId || isCountryOnlySeries(d)) continue;
     const list = byPrompt.get(d.promptId) ?? [];
     list.push(d);
     byPrompt.set(d.promptId, list);

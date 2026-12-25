@@ -13,6 +13,7 @@ import {
   promptUnitLabel,
   runnerLabel,
 } from "@/lib/exports/leadershipLabels";
+import { US_LEVEL_LABEL } from "@/lib/ui/regionCaveat";
 import { buildSimplePdf, extractPdfStrings, type PdfTextBlock } from "@/lib/exports/simplePdf";
 
 export type LeadershipPdfInput = {
@@ -41,6 +42,8 @@ export type LeadershipPdfInput = {
     ciHigh: number | null;
     draws: number;
   }>;
+  /** Optional series measured at country level: listed apart, never in the headline or the engine list. */
+  usLevelEngines?: LeadershipPdfInput["engines"];
   analystNote: { text: string; authorName: string | null; at: string; status?: "draft" | "published" } | null;
   /** Baseline scan date (YYYY-MM-DD), never a UUID. */
   baselineDate: string | null;
@@ -78,6 +81,30 @@ function trendLine(label: string | null, previousScanDate: string | null | undef
 }
 
 const BAR_LEGEND = "Dark bar: share of prompts won. Thin line: likely range. Full bar: 100%.";
+
+function engineBlock(e: LeadershipPdfInput["engines"][number]): PdfTextBlock {
+  const disp = displayable({
+    prompts: e.prompts ?? null,
+    n: e.draws,
+    tooFewPrompts: e.prompts != null && e.prompts > 0 && e.prompts < 10,
+  });
+  if (disp.kind === "too_few_prompts") {
+    return {
+      lines: [`${engineLabel(e.engine)}: Too few prompts`],
+    };
+  }
+  const prompts = e.prompts ?? 30;
+  const won = e.won;
+  const range = ciRange(e.ciLow, e.ciHigh);
+  const line =
+    won != null
+      ? `${engineLabel(e.engine)}: ${won} of ${prompts} prompts (${pctWhole(e.rate)})${range ? `; likely range ${range}` : ""}. ${fidelityLabel(e.runner)}.`
+      : `${engineLabel(e.engine)}: ${pctWhole(e.rate)}${range ? `; likely range ${range}` : ""}. ${fidelityLabel(e.runner)}.`;
+  return {
+    lines: [line],
+    bar: { rate: e.rate, ciLow: e.ciLow, ciHigh: e.ciHigh },
+  };
+}
 
 /** Build leadership PDF content blocks (Overview + Visibility). */
 export function leadershipPdfBlocks(data: LeadershipPdfInput): PdfTextBlock[] {
@@ -159,30 +186,10 @@ export function leadershipPdfBlocks(data: LeadershipPdfInput): PdfTextBlock[] {
   } else {
     const unitPrompts = data.engines[0]?.prompts ?? data.headline?.prompts ?? 30;
     engineLines.push({ title: "Engines", lines: [promptUnitLabel(unitPrompts), BAR_LEGEND] });
-    for (const e of data.engines) {
-      const disp = displayable({
-        prompts: e.prompts ?? null,
-        n: e.draws,
-        tooFewPrompts: e.prompts != null && e.prompts > 0 && e.prompts < 10,
-      });
-      if (disp.kind === "too_few_prompts") {
-        engineLines.push({
-          lines: [`${engineLabel(e.engine)}: Too few prompts`],
-        });
-        continue;
-      }
-      const prompts = e.prompts ?? 30;
-      const won = e.won;
-      const range = ciRange(e.ciLow, e.ciHigh);
-      const line =
-        won != null
-          ? `${engineLabel(e.engine)}: ${won} of ${prompts} prompts (${pctWhole(e.rate)})${range ? `; likely range ${range}` : ""}. ${fidelityLabel(e.runner)}.`
-          : `${engineLabel(e.engine)}: ${pctWhole(e.rate)}${range ? `; likely range ${range}` : ""}. ${fidelityLabel(e.runner)}.`;
-      engineLines.push({
-        lines: [line],
-        bar: { rate: e.rate, ciLow: e.ciLow, ciHigh: e.ciHigh },
-      });
-    }
+    engineLines.push(...data.engines.map(engineBlock));
+  }
+  if (data.usLevelEngines?.length) {
+    engineLines.push({ title: `Measured separately (${US_LEVEL_LABEL})`, lines: data.usLevelEngines.flatMap((e) => engineBlock(e).lines) });
   }
   blocks.push(...engineLines);
 

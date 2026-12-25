@@ -1,3 +1,4 @@
+import { isCountryOnlySeries } from "@/lib/capture/countryOnly";
 import type { Engine } from "@/lib/capture/types";
 import { assertSameIndex, ENGINE_INDEX, type SearchIndex } from "@/lib/metrics/indexes";
 import { institutionRanks, type InstitutionRank } from "@/lib/metrics/institutions";
@@ -26,7 +27,7 @@ export type CompetitorIndexSeries = {
 };
 
 function filterIndex(draws: readonly MetricDraw[], index: SearchIndex): MetricDraw[] {
-  return draws.filter((d) => !d.branded && !d.personaId && ENGINE_INDEX[d.engine] === index);
+  return draws.filter((d) => !d.branded && !d.personaId && ENGINE_INDEX[d.engine] === index).filter((d) => !isCountryOnlySeries(d));
 }
 
 /**

@@ -21,7 +21,8 @@ import type { CellRollup, ScanRollup } from "@/lib/metrics/rollup";
 import type { SeriesComparison } from "@/lib/metrics/compare";
 import { displayable } from "@/lib/metrics/displayable";
 import type { PromptsWon, RateWithCi } from "@/lib/metrics/types";
-import { enginePlain, formatScanDate, runnerPlain } from "@/lib/ui/labels";
+import { enginePlain, formatScanDate } from "@/lib/ui/labels";
+import { charlotteSeries, seriesPlain } from "@/lib/ui/regionCaveat";
 
 type AlertRow = { id: string; kind: string; status: string; createdAt: string; payload: { message?: string } | null };
 type ModelEventRow = { id: string; engine: string; occurredOn: string; note: string; sourceUrl: string | null };
@@ -83,7 +84,6 @@ type Dashboard = {
 };
 
 const engineLabel = enginePlain;
-const runnerLabel = runnerPlain;
 const pct = (x: number | null) => (x === null ? "unknown" : `${(x * 100).toFixed(1)}%`);
 const date = formatScanDate;
 
@@ -118,7 +118,7 @@ function Headline({
       }`}
     >
       <p className="text-xs uppercase tracking-wide text-uncc-ink/60">
-        {engineLabel(cell.key.engine)} · {runnerLabel(cell.key.runner)}
+        {seriesPlain(cell.key.engine, cell.key.runner)}
       </p>
       <p className="mt-1 font-serif text-xl text-uncc-ink">
         <MetricValue value={w} showRaw={showRaw} canShowRaw={canShowRaw} grey={grey} />
@@ -180,7 +180,7 @@ function CellTable({ cells, showWon }: { cells: CellRollup[]; showWon: boolean }
             return (
               <tr key={`${c.key.engine}|${c.key.runner}|${c.key.regionId}|${c.key.personaId}|${c.key.branded}`} className={`border-b border-uncc-rule/60 align-top ${c.tooFewDraws ? "text-uncc-ink/50" : ""}`}>
                 <td className="py-2 pr-3">
-                  {engineLabel(c.key.engine)} · {runnerLabel(c.key.runner)}
+                  {seriesPlain(c.key.engine, c.key.runner)}
                   <div className="text-xs text-uncc-ink/50">{c.key.index} index</div>
                   {c.tooFewDraws ? <Badge tone="muted">Too few answers checked</Badge> : null}
                   {c.regionExcluded > 0 ? (
@@ -291,7 +291,7 @@ function Comparisons({ rows, regions }: { rows: SeriesComparison[]; regions: Arr
             return (
               <tr key={`${c.series.engine}|${c.series.runner}|${c.series.provider}|${c.series.regionId}|${c.series.branded}`} className="border-b border-uncc-rule/60 align-top">
                 <td className="py-2 pr-3">
-                  {engineLabel(c.series.engine)} · {runnerLabel(c.series.runner)}
+                  {seriesPlain(c.series.engine, c.series.runner)}
                   <div className="text-xs text-uncc-ink/50">
                     {c.series.provider} · {regionName(c.series.regionId)} ·{" "}
                     {c.series.branded ? "location-biased prompts" : "location-neutral prompts"}
@@ -345,7 +345,7 @@ function TrendTable({ trend }: { trend: Trend[] }) {
               const [e, r] = k.split("|");
               return (
                 <th key={k} className="pr-3">
-                  {engineLabel(e)} · {runnerLabel(r)}
+                  {seriesPlain(e, r)}
                 </th>
               );
             })}
@@ -410,7 +410,8 @@ function PromptSetCard({ view, data }: { view: PromptSetView; data: Dashboard })
   };
   const unbranded = pick(false);
   const branded = pick(true);
-  const visCell = [...unbranded].sort((a, b) => b.draws - a.draws)[0] ?? null;
+  const headline = charlotteSeries(unbranded);
+  const visCell = [...headline].sort((a, b) => b.draws - a.draws)[0] ?? null;
   const ex = view.rollup.excluded;
   const excludedTotal = ex.notOk + ex.searchNotUsed + ex.experimental + ex.unjudged;
   return (
@@ -484,9 +485,9 @@ function PromptSetCard({ view, data }: { view: PromptSetView; data: Dashboard })
 
         <section className="space-y-3">
           <h3 className="font-serif text-base font-semibold text-uncc-ink">Prompts won (location-neutral prompts only)</h3>
-          {unbranded.length ? (
+          {headline.length ? (
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {unbranded.map((c) => (
+              {headline.map((c) => (
                 <Headline
                   key={`${c.key.engine}|${c.key.runner}`}
                   cell={c}
@@ -610,7 +611,7 @@ function PromptSetCard({ view, data }: { view: PromptSetView; data: Dashboard })
                 </table>
               </div>
               <p className="mt-2 text-xs text-uncc-ink/60">
-                Chart uses the engine and collection method with the most answers in this table ({engineLabel(visCell.key.engine)} · {runnerLabel(visCell.key.runner)}). Displayable rule applies.
+                Chart uses the engine and collection method with the most answers in this table ({seriesPlain(visCell.key.engine, visCell.key.runner)}). Displayable rule applies.
               </p>
             </div>
           ) : null}
@@ -772,7 +773,7 @@ export default function CampaignDashboardPage() {
                   <tr key={`${c.intent}|${c.engine}|${c.runner}`} className="border-b border-scout-border">
                     <td className="px-2 py-2">{c.intent}</td>
                     <td className="px-2 py-2">
-                      {engineLabel(c.engine)} · {runnerLabel(c.runner)}
+                      {seriesPlain(c.engine, c.runner)}
                     </td>
                     <td className="px-2 py-2">{c.kOfN ?? "—"}</td>
                     <td className="px-2 py-2">
@@ -825,7 +826,7 @@ export default function CampaignDashboardPage() {
                   <tr key={`${c.regionId}|${c.engine}|${c.runner}`} className="border-b border-scout-border">
                     <td className="px-2 py-2">{c.regionLabel}</td>
                     <td className="px-2 py-2">
-                      {engineLabel(c.engine)} · {runnerLabel(c.runner)}
+                      {seriesPlain(c.engine, c.runner)}
                     </td>
                     <td className="px-2 py-2 text-xs text-scout-muted">
                       honored {c.honoredMix.yes} / unknown {c.honoredMix.unknown} / no {c.honoredMix.no}

@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import { useSessionRole } from "@/components/SessionRoleContext";
 import { roleAtLeast } from "@/lib/auth/roles";
+import { chartCaptionText } from "@/lib/ui/chartCaption";
+import { regionCaveat } from "@/lib/ui/regionCaveat";
 import { answersChecked, enginePlain, fidelityPlain, formatScanDate, runnerPlain, shortHash } from "@/lib/ui/labels";
 
 export type MeasurementContext = {
@@ -53,6 +55,12 @@ export function HowMeasured({ context, className = "" }: { context: MeasurementC
                 ) : null}
               </li>
             ) : null}
+            {context.engine && context.runner && regionCaveat(context.engine, context.runner) ? (
+              <li>
+                <strong>{regionCaveat(context.engine, context.runner)}.</strong> This service can only be told the
+                country, so these answers never count toward a Charlotte number.
+              </li>
+            ) : null}
             {context.fidelity ? (
               <li>
                 How close this is to what people see: {fidelityPlain(context.fidelity)}
@@ -84,17 +92,9 @@ export function HowMeasured({ context, className = "" }: { context: MeasurementC
 
 /** Caption line under every chart: n, runner, fidelity, scan date, short prompt-set hash. */
 export function ChartCaption({ context }: { context: MeasurementContext }) {
-  const parts = [
-    typeof context.n === "number" ? answersChecked(context.n) : null,
-    context.runner ? runnerPlain(context.runner) : null,
-    context.fidelity ? fidelityPlain(context.fidelity) : null,
-    context.scanDate ? formatScanDate(context.scanDate) : null,
-    context.promptSetHash ? `set ${shortHash(context.promptSetHash)}` : null,
-    context.legacyMethod ? "legacy method" : null,
-  ].filter(Boolean);
   return (
     <p className="mt-1 text-xs text-uncc-ink/60" data-testid="chart-caption">
-      {parts.join(" · ") || "Measurement details unavailable"}
+      {chartCaptionText(context) || "Measurement details unavailable"}
     </p>
   );
 }

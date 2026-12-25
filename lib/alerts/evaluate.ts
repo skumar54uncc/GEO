@@ -1,3 +1,4 @@
+import { isCountryOnlySeries } from "@/lib/capture/countryOnly";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { spentThisMonth } from "@/lib/cost/guard";
 import type { Db } from "@/lib/db/pg/client";
@@ -162,6 +163,7 @@ async function evaluateScan(db: Db, orgId: string, scanId: string, created: Crea
         const rows = await db
           .select({
             engine: draws.engine,
+            runner: draws.runner,
             url: citations.url,
             canonicalUrl: citations.canonicalUrl,
             domain: citations.domain,
@@ -172,6 +174,8 @@ async function evaluateScan(db: Db, orgId: string, scanId: string, created: Crea
           .where(eq(draws.scanId, sid));
         const map = new Map<string, Set<string>>();
         for (const r of rows) {
+          // An optional series that is switched off again must not look like lost citations.
+          if (isCountryOnlySeries(r)) continue;
           const page = (r.canonicalUrl || r.url || "").trim() || r.domain;
           if (!page) continue;
           if (r.sourceClass !== "owned" && !domainIsOwned(r.domain, ownedDomains)) continue;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25: Wave 10 — Scout Exchange (off by default)
+
+- One Google Drive folder connects Scout to a separate email bot. Scout publishes a pack after each finished scan (`outbox/`) and reads prompt requests (`requests/inbox/`). No server, tunnel or webhook. Contract: `docs/SCOUT_EXCHANGE_CONTRACT.md`.
+- A request is checked, limited and priced without any provider call. It runs only after an editor or admin approves it on the new Requests page, through the existing approval path.
+- Requested prompts never join the core set, the tracked numbers or the campaign citation totals.
+- Annotations can record a page change with its target prompts. Packs show won before and after, with the existing McNemar test, labelled "within noise" or "changed".
+- Migrations 0019 (`exchange_requests`) and 0020 (`campaign_annotations.change`).
+- New: `npm run exchange:publish`, launchd templates in `scripts/launchd/`, a monthly schedule guide in PILOT_RUNBOOK.
+
 ## 2026-12-25: Wave 9 — Bright Data for Perplexity (optional, off by default)
 
 - A1: Bright Data approved by campus IT, written confirmation dated [DATE], held by Shailesh. The "banned" wording is removed from PROVIDERS, ARCHITECTURE and FUNDING_BRIEF. Older changelog entries keep it as history.

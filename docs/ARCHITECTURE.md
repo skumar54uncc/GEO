@@ -359,6 +359,7 @@ Same frozen prompt set, so pairs are matched by prompt. Use **McNemar's test** o
 | `scan.run` (Phase 3) | scan approved | 1 job; inside it, 2 draws at once per provider, providers in parallel. Runs canaries first, then calibration stats for calibration scans, then sends `judge.run` |
 | `capture.retry` (Phase 3) | "retry failed draws", after the cost is shown and approved | 1 |
 | `fanout.run` (Phase 3) | user action, approved estimate | 1 |
+| `exchange.poll` (Wave 10) | every 5 minutes, only with `SCOUT_EXCHANGE_ENABLED=true` | 1. Reads requests, follows approved ones, writes status files and the heartbeat. Never calls a provider |
 
 Phase 3 runs canaries inside `scan.run` rather than as a separate `canary.run` job, and draws inside `scan.run` rather than one `scan.draw.<provider>` job per draw. All Phase 3 jobs are sent with `retryLimit: 0`; paid calls are never retried automatically.
 
@@ -473,3 +474,14 @@ Still open:
 - Data leaves the machine only as the prompt text sent to a provider or model. Answers and payloads come back and are stored locally.
 - `data/tracker.db` is kept untouched as the migration source.
 - Nothing in `data/`, `backups/`, or `.env.local` is ever committed.
+
+## 15. Scout Exchange (added 2026-12-25)
+
+```
+team email -> bot -> Drive folder /requests  -> Scout poller (laptop) -> estimate -> SK approves in Scout -> scan
+team email <- bot <- Drive folder /outbox    <- Scout publisher (laptop) <- judged + rolled-up scan
+```
+
+There is no server. IT has not approved a hosted one, and Scout holds the provider keys and all raw answers, so it stays on the laptop with nothing listening beyond 127.0.0.1. A separate email bot is the front desk. The two share one folder in the university Google Drive, synced by Google Drive for Desktop: Scout writes results out and reads requests in. The bot never holds a provider key and never reaches the laptop. A request can only become an estimate; the only way to a paid call is a click on the Requests page, which uses the same approval path as every other scan. The cost is delay: a request waits while the laptop is off, and the heartbeat file tells the bot so.
+
+Modules: `lib/exchange/` (folder, packs, leak check), `lib/requests/` (intake, limits, lifecycle, results), `lib/experiments/` (before and after a page change). The exact file formats are in `docs/SCOUT_EXCHANGE_CONTRACT.md`.

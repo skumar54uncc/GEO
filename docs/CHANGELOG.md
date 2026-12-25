@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: Wave 9 — Bright Data for Perplexity (optional, off by default)
+
+- A1: Bright Data approved by campus IT, written confirmation dated [DATE], held by Shailesh. The "banned" wording is removed from PROVIDERS, ARCHITECTURE and FUNDING_BRIEF. Older changelog entries keep it as history.
+
 ## 2026-11-11: M5 — CI journeys fail hard if Chromium cannot launch
 
 - `launchChromiumOrFailInCi` throws a clear CI error; journeys use it so missing browsers fail the job instead of soft-skipping.

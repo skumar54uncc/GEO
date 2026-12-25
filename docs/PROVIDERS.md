@@ -99,6 +99,8 @@ Before the fix, the AI Overview capture stored one draw per prompt and cached by
 
 ## 7. Terms, collection notes, and approval
 
+**Bright Data approved by campus IT, written confirmation dated [DATE], held by Shailesh.** (The date is a placeholder for Shailesh to fill in.) This replaces the earlier campus IT block. It allows Bright Data for the Perplexity engine only.
+
 - No logged in automation of any chat UI, by us or on our behalf without a procurement review.
 - Third party UI providers (DataForSEO LLM Scraper, Bright Data) state they collect what the interface shows through automated requests. Neither page says whether sessions are logged in or logged out. ARCHITECTURE 5.2 requires a legal or procurement review of the collection method before production use.
 - Automated Google queries from the local SERP service may conflict with Google's terms and campus IT policy. Ask IT before running it from the campus network.
@@ -106,7 +108,7 @@ Before the fix, the AI Overview capture stored one draw per prompt and cached by
 | Provider | Approved for adapter | Approved by | Date |
 |---|---|---|---|
 | DataForSEO LLM Scraper (ChatGPT, Gemini UI) | Yes, pending procurement review of collection method before production data | Project owner | 2026-11-03 |
-| Bright Data AI scrapers (Perplexity UI) | Deferred: OneIT blocks brightdata.com on campus. Adapter remains in code for later. Not an approved primary route. | Project owner | 2026-11-04 |
+| Bright Data AI scrapers (Perplexity UI) | Allowed as an optional extra Perplexity series, off by default (`PERPLEXITY_UI_PROVIDER=off`). Not a primary route. Bright Data approved by campus IT, written confirmation dated [DATE], held by Shailesh. | Campus IT, Project owner | [DATE] |
 | DataForSEO Perplexity LLM Responses (`sonar`) as Perplexity primary | Yes. Runner `api_search`, fidelity **medium**. Not the perplexity.ai UI. Country via `web_search_country_iso_code` only. | Project owner | 2026-11-04 |
 | DataForSEO Google AI Mode and Organic with AI Overview | Yes. Primary for both Google surfaces. SerpAPI drops to the free tier for parity checks; legacy SerpAPI draws keep rendering | Project owner | 2026-11-03 |
 | Anthropic web search (Claude) | Calibration / fallback only (same runner as primary, different provider) | Project owner | 2026-11-04 |

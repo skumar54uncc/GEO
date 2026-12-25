@@ -87,7 +87,7 @@ In-house figures exclude staff time and hosting, which run on one laptop today.
 
 ## Risks
 
-1. **Procurement / UI capture.** Bright Data is banned by campus IT and is not used. True UI scrapers for Perplexity remain unavailable on campus; we use API search instead (medium fidelity).
+1. **Procurement / UI capture.** Campus IT has approved Bright Data for capturing the Perplexity app (confirmation dated [DATE], held by Shailesh). It is an optional add-on, off by default, and the pilot does not need it. The pilot measures Perplexity with API search instead (medium fidelity).
 2. **Model retirement.** AI vendors retire models. Our judge model was retired in October 2026. Scout now checks that a model is available before every scan.
 3. **Backups.** Backups now verify by restoring into a test database. Tested on 2026-11-11.
 4. **Ownership.** A named owner is needed for maintenance if staffing changes.
@@ -165,7 +165,7 @@ From `CAPTURE_PROVIDER_DEFAULTS` in `lib/capture/accounts.ts`:
 | Perplexity | $10 | $5 | Fallback only |
 | SerpAPI / Local SERP | plan/credits | — | Parity only |
 
-Bright Data is not in this table (campus IT ban). Capture uppers never included it (`providerShareForPrompts` → $0). Caps rise to steady-state only after funding approval.
+Bright Data is an optional add-on with its own caps ($10 monthly, $5 per scan) and is off by default. Capture uppers do not include it (`providerShareForPrompts` → $0). Caps rise to steady-state only after funding approval.
 
 ### Judge (Fireworks)
 

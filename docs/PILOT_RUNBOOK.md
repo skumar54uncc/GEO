@@ -104,6 +104,24 @@ If paused, record `scanId`, `pausedReason`, and alert payloads before resume or 
 
 ---
 
+## Monthly schedule for the core set (after the pilot)
+
+Do this once the pilot has passed the checks above. Create one schedule per campaign, on its frozen core set. Scout does not create schedules by itself.
+
+1. **Settings → Schedules**: pick the campaign, its frozen core prompt set and **monthly**. Press estimate, read the price per run, then approve it. The first run is one month later unless you set a date.
+2. **Decide whether each run needs your click.** A schedule created on this screen gets a per-run cap equal to the price you approved, and then **starts paid runs by itself** while the price stays within that cap. To approve each run yourself, remove the cap. The run is then planned on time and waits for you. The screen has no field for this, so run it in the browser console while signed in to Scout, with the schedule's id:
+
+   ```js
+   await fetch("/api/schedules/SCHEDULE_ID", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ budget_cap_usd: null }) }).then((r) => r.json())
+   ```
+
+   The schedule table then shows the cap as "none".
+3. **Catch-up rule.** The worker checks every hour. If the laptop was off when a run was due, exactly one late run is made when it is back, marked late. Skipped months are not made up one by one.
+4. **Re-estimate pause.** Every run is priced again first. If it costs over 20% more than you approved, or would cross a provider cap, the run is paused with an alert and nothing is called. A paused run cannot be resumed: plan a new scan by hand, and create the schedule again at the new price.
+5. **New prompt set version.** A schedule stays on the version it was created with. After you freeze a new version, create a new schedule and pause the old one. Scans on different versions are never compared.
+
+Each finished scheduled scan is published to the exchange folder when that is switched on.
+
 ## Optional: Perplexity UI series (Bright Data)
 
 The pilot does not need this. It adds a second Perplexity series, captured from the Perplexity app, beside the normal one.

@@ -15,6 +15,7 @@ export const CSV_COLUMNS = {
   "gaps.csv": ["gap_id", "gap", "trait", "value", "pages_with_it", "pages_compared", "example_headlines", "example_prompt", "evidence_url", "label"],
   "recommendations.csv": ["report_date", "list", "topic", "prompt_cluster", "format", "headline_terms", "faqs", "target_url", "owner", "publish_by", "score", "evidence_grade"],
   "answers.csv": ["draw_id", "prompt", "engine", "runner", "answer_text", "names_us", "citations"],
+  "changes.csv": ["change_id", "change_date", "url", "description", "target_prompts", "engine", "runner", "region", "branded", "before_scan", "after_scan", "prompts_compared", "won_before", "won_after", "gained", "lost", "p_value", "result"],
 } as const;
 
 const yn = (v: boolean) => (v ? "y" : "n");

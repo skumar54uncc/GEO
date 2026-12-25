@@ -3,6 +3,7 @@ import { recordAudit } from "@/lib/auth";
 import { DEFAULT_ORG_SLUG } from "@/lib/db/pg/bootstrap";
 import type { Db } from "@/lib/db/pg/client";
 import { auditLog } from "@/lib/db/pg/schema";
+import { packChanges } from "@/lib/experiments/pack";
 import { loadPackData, pendingCitedPages, type PackData } from "./data";
 import { leakProblems } from "./leak";
 import { buildCampaignPack } from "./pack";
@@ -39,7 +40,7 @@ export async function publishScan(db: Db, transport: ExchangeTransport, opts: { 
   assertPublishable(d);
   if (d.scan.kind !== "scan") throw new PublishRefused(`Scan kind "${d.scan.kind}" is not a campaign scan`);
 
-  const files = buildCampaignPack(d, now);
+  const files = buildCampaignPack(d, now, await packChanges(db, d));
   const leaks = leakProblems(files);
   if (leaks.length) throw new PublishRefused(`Leak check failed: ${leaks.join("; ")}`);
 

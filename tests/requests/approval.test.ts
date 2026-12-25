@@ -205,6 +205,9 @@ describe("G6 results", () => {
     const series = { orgId: c.orgId, campaignId: c.campaignId, engine: "chatgpt", runner: "ui_provider", fidelity: "high", index: "chat" } as Parameters<typeof citationAggregates>[1];
     expect((await citationAggregates(c.db, series)).n.citations).toBe(0);
     expect((await citationAggregates(c.db, { ...series, scanId: row.scanId! })).n.citations).toBe(3);
+    // Check questions of an ordinary scan are counted as before.
+    await c.db.update(scans).set({ kind: "scan" }).where(eq(scans.id, row.scanId!));
+    expect((await citationAggregates(c.db, series)).n.citations).toBe(4);
   });
 
   it("ten prompts or more get a headline per engine", async () => {

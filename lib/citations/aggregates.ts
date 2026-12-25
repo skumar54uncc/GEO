@@ -1,7 +1,7 @@
-import { and, count, countDistinct, eq, notInArray, sql } from "drizzle-orm";
+import { and, count, countDistinct, eq, ne, sql } from "drizzle-orm";
 import type { Engine, Fidelity, Runner } from "@/lib/capture/types";
 import type { Db } from "@/lib/db/pg/client";
-import { campaigns, citations, draws, scans } from "@/lib/db/pg/schema";
+import { campaigns, canaryRuns, citations, draws, scans } from "@/lib/db/pg/schema";
 import { ENGINE_INDEX, type SearchIndex } from "@/lib/metrics/indexes";
 import { wilsonInterval } from "@/lib/metrics/stats";
 
@@ -43,8 +43,11 @@ export async function citationAggregates(db: Db, boundary: CitationBoundary) {
     eq(draws.status, "ok"),
   ];
   if (boundary.scanId) filters.push(eq(draws.scanId, boundary.scanId));
-  // Requested prompts and check questions are not the tracked set. They count only when their own scan is asked for.
-  else filters.push(notInArray(scans.kind, ["request", "canary"]));
+  else {
+    // Requested prompts are not the tracked set. They, and the check questions asked for them, count only when their own scan is asked for.
+    filters.push(ne(scans.kind, "request"));
+    filters.push(sql`not exists (select 1 from ${canaryRuns} cr join scans rs on rs.id = cr.scan_id where cr.draw_id = ${draws.id} and rs.kind = 'request')`);
+  }
   const where = and(...filters);
   const base = db
     .select({

@@ -1,5 +1,7 @@
 import PgBoss from "pg-boss";
 import { loadEnv } from "../scripts/env";
+import { getDb } from "@/lib/db/pg/client";
+import { sayGoodbye } from "@/lib/exchange/worker";
 import { registerJobs } from "./jobs";
 
 async function main() {
@@ -15,6 +17,7 @@ async function main() {
   const stop = async () => {
     console.log("[worker] stopping");
     await boss.stop({ graceful: true });
+    await sayGoodbye(getDb(), console.log);
     process.exit(0);
   };
   process.on("SIGINT", stop);

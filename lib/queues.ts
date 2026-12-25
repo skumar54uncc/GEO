@@ -12,4 +12,5 @@ export const QUEUES = {
   citationFetch: "citation.fetch",
   metricsRollup: "metrics.rollup",
   alertsEvaluate: "alerts.evaluate",
+  exchangePoll: "exchange.poll",
 } as const;

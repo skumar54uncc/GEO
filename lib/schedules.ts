@@ -366,7 +366,7 @@ export function estimateExceedsApproved(newUsd: number | null, approvedUsd: numb
   return newUsd > approvedUsd * (1 + REESTIMATE_OVERAGE_RATIO);
 }
 
-async function providerCapCrossed(
+export async function providerCapCrossed(
   db: Db,
   orgId: string,
   estimate: ScanEstimate,

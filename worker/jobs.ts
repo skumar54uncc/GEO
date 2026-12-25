@@ -9,7 +9,8 @@ import { enqueueCitationFetches, processCitationFetch, type CitationFetchData } 
 import { getDb } from "@/lib/db/pg/client";
 import { campaigns, crawlRuns, draws, organizations, scans } from "@/lib/db/pg/schema";
 import { loadAliases } from "@/lib/judge/aliases";
-import { afterRollup } from "@/lib/exchange/worker";
+import { exchangeConfig } from "@/lib/exchange/config";
+import { afterRollup, beforeScanRun, pollExchange } from "@/lib/exchange/worker";
 import { maybeEnqueueJudgeAfterCapture } from "@/lib/judge/autorun";
 import { rollupScan } from "@/lib/metrics/rollup";
 import { tickSchedules } from "@/lib/schedules";
@@ -143,6 +144,7 @@ export async function registerJobs(boss: PgBoss, log: (msg: string) => void = co
     const db = getDb();
     const orgId = await assertScanOrg(db, job.data.scan_id, job.data.org_id);
     const scanId = job.data.scan_id;
+    await beforeScanRun(db, { scanId, log });
     const summary = await runScan(db, scanId, { orgId, log });
     log(`[worker] scan.run ${scanId}: ${summary.status}, $${summary.actualUsd} actual vs $${summary.estimateUsd ?? "unknown"} estimated`);
     const [scan] = await db.select().from(scans).where(eq(scans.id, scanId));
@@ -236,6 +238,12 @@ export async function registerJobs(boss: PgBoss, log: (msg: string) => void = co
     log(`[worker] alerts.evaluate ${job.data.scan_id}: ${created.length} new alert(s)${created.length ? ` (${created.map((c) => `${c.kind}:${c.key}`).join(", ")})` : ""}`);
     return { created: created.length };
   });
+
+  await boss.work(QUEUES.exchangePoll, async () => pollExchange(getDb(), log));
+  if (exchangeConfig(process.env, log).enabled) {
+    await boss.schedule(QUEUES.exchangePoll, "*/5 * * * *");
+    await boss.send(QUEUES.exchangePoll, {}, JOB_OPTIONS);
+  } else await boss.unschedule(QUEUES.exchangePoll);
 
   await boss.schedule(QUEUES.scheduleTick, "0 * * * *");
   // On worker start / wake: catch up once (never N missed dues). Hourly cron continues after.

@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, sql } from "drizzle-orm";
+import { and, count, countDistinct, eq, notInArray, sql } from "drizzle-orm";
 import type { Engine, Fidelity, Runner } from "@/lib/capture/types";
 import type { Db } from "@/lib/db/pg/client";
 import { campaigns, citations, draws, scans } from "@/lib/db/pg/schema";
@@ -43,6 +43,8 @@ export async function citationAggregates(db: Db, boundary: CitationBoundary) {
     eq(draws.status, "ok"),
   ];
   if (boundary.scanId) filters.push(eq(draws.scanId, boundary.scanId));
+  // Requested prompts and check questions are not the tracked set. They count only when their own scan is asked for.
+  else filters.push(notInArray(scans.kind, ["request", "canary"]));
   const where = and(...filters);
   const base = db
     .select({

@@ -9,6 +9,7 @@ import { enqueueCitationFetches, processCitationFetch, type CitationFetchData } 
 import { getDb } from "@/lib/db/pg/client";
 import { campaigns, crawlRuns, draws, organizations, scans } from "@/lib/db/pg/schema";
 import { loadAliases } from "@/lib/judge/aliases";
+import { afterRollup } from "@/lib/exchange/worker";
 import { maybeEnqueueJudgeAfterCapture } from "@/lib/judge/autorun";
 import { rollupScan } from "@/lib/metrics/rollup";
 import { tickSchedules } from "@/lib/schedules";
@@ -224,6 +225,7 @@ export async function registerJobs(boss: PgBoss, log: (msg: string) => void = co
     // surfaces a broken scan in the worker log. It makes no paid call.
     const rollup = await rollupScan(db, { orgId, scanId: job.data.scan_id });
     log(`[worker] metrics.rollup ${job.data.scan_id}: ${rollup.cells.length} cells, ${rollup.excluded.unjudged} unjudged draws excluded`);
+    await afterRollup(db, { scanId: job.data.scan_id, log });
     return { rolledUp: true, cells: rollup.cells.length, excluded: rollup.excluded };
   });
 

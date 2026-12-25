@@ -25,6 +25,7 @@
     "worker:ping": "tsx scripts/worker-ping.ts",
     "capture:dry-run": "tsx scripts/dry-run.ts",
     "capture:retry": "tsx scripts/retry-failed.ts",
+    "exchange:publish": "tsx scripts/exchange-publish.ts",
     "brightdata:smoke": "tsx scripts/brightdata-smoke.ts",
     "prompts:import": "tsx scripts/import-prompts-csv.ts",
     "pilot:rehearse": "tsx scripts/pilot-rehearsal.ts",

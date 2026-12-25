@@ -966,6 +966,19 @@ export const providerCache = pgTable(
   (t) => [index("provider_cache_hash").on(t.provider, t.paramsHash)],
 );
 
+/** One row per paid job trigger, written before the call. See lib/capture/triggerJournal.ts. */
+export const providerTriggers = pgTable(
+  "provider_triggers",
+  {
+    id: id(),
+    provider: text("provider").notNull(),
+    paramsHash: text("params_hash").notNull(),
+    jobId: text("job_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("provider_triggers_once").on(t.provider, t.paramsHash)],
+);
+
 // ---------- 3.7 parsing and judging ----------
 export const judgeRuns = pgTable(
   "judge_runs",

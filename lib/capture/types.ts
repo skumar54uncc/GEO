@@ -104,6 +104,8 @@ export interface ProviderAdapter {
   capture(req: CaptureRequest): Promise<CaptureResult>;
   /** Missing keys or settings, in words. Empty when the adapter can run. */
   missingConfig(): string[];
+  /** The adapter starts a paid job and then polls it, so it needs a trigger journal. */
+  triggersJobs?: true;
 }
 
 export function errorResult(error: string, opts: { raw?: unknown; latencyMs?: number; status?: DrawStatus; costUsd?: number | null; costUnits?: number } = {}): CaptureResult {

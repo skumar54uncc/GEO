@@ -32,6 +32,14 @@ type ParseOpts = { latencyMs: number; raw: unknown; perRecordUsd: number | null 
 
 const usdFor = (units: number, perRecordUsd: number | null) => (units === 0 ? 0 : perRecordUsd === null ? null : units * perRecordUsd);
 
+/** The response is untrusted and may echo our request. Nothing that leaves this file may contain the key. */
+function withoutKey(result: CaptureResult, key: string | undefined): CaptureResult {
+  if (!key || key.length < 8) return result;
+  const text = JSON.stringify(result);
+  const escaped = JSON.stringify(key).slice(1, -1);
+  return text.includes(escaped) ? (JSON.parse(text.split(escaped).join("[REDACTED]")) as CaptureResult) : result;
+}
+
 export function parseBrightDataRecords(req: CaptureRequest, records: unknown, opts: ParseOpts): CaptureResult {
   const { raw, latencyMs, perRecordUsd } = opts;
   if (!Array.isArray(records)) return errorResult("Bright Data returned an unexpected body, not a list of records", { raw, latencyMs, costUnits: 1, costUsd: usdFor(1, perRecordUsd) });
@@ -74,66 +82,70 @@ export function createBrightDataAdapter(deps: Deps = {}): ProviderAdapter {
 
   return {
     id: "brightdata",
+    triggersJobs: true,
     supports: (engine, runner) => engine === "perplexity" && runner === "ui_provider",
     missingConfig,
     estimate: () => ({ units: 1, usd: perRecordUsd, note: "one record per draw" }),
-    async capture(req) {
-      if (req.engine !== "perplexity" || req.runner !== "ui_provider") return errorResult(`brightdata does not support ${req.engine} via ${req.runner}`);
-      const missing = missingConfig();
-      if (missing.length) return errorResult(`Missing ${missing.join(", ")}`, { status: "blocked" });
-      // Without the journal a crash could pay twice, so there is no unjournaled path.
-      if (!req.trigger) return errorResult("Refused: no trigger journal, so a repeat charge could not be prevented", { status: "blocked" });
-
-      const headers = { Authorization: `Bearer ${env().BRIGHTDATA_API_KEY}`, "Content-Type": "application/json" };
-      const started = now();
-      const elapsed = () => now() - started;
-      /** The job may have been billed: count one record rather than none. */
-      const maybeBilled = (error: string, raw: unknown) => errorResult(error, { raw, latencyMs: elapsed(), costUnits: 1, costUsd: usdFor(1, perRecordUsd) });
-
-      const prior = await req.trigger.begin();
-      let jobId = prior.jobId;
-      if (!prior.fresh && !jobId) return maybeBilled("This draw was already triggered and its job id was lost. Not triggered again.", null);
-      if (!jobId) {
-        const input = { url: "https://www.perplexity.ai", prompt: req.prompt, country: req.region.country ?? "US", index: req.drawIndex };
-        const res = await httpJson(fetchImpl, `${BASE}/trigger?dataset_id=${PERPLEXITY_DATASET_ID}&format=json&include_errors=true`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ input: [input] }),
-          timeoutMs: 60_000,
-        });
-        const failed = httpFailure(res);
-        // Status 0 is a timeout or dropped connection: the job may exist.
-        if (failed) return res.status === 0 ? maybeBilled(failed.error ?? "Trigger failed", failed.raw) : failed;
-        jobId = str(asRecord(res.json)?.snapshot_id);
-        if (!jobId || !JOB_ID.test(jobId)) return maybeBilled("Bright Data trigger returned no usable snapshot_id", res.json);
-        await req.trigger.record(jobId);
-      }
-
-      let last: unknown = null;
-      let delay = POLL_EVERY_MS;
-      const get = (path: string): Promise<HttpResult> =>
-        httpJson(fetchImpl, `${BASE}/${path}`, { headers, timeoutMs: Math.max(1_000, Math.min(60_000, POLL_MAX_MS - elapsed())) });
-      while (elapsed() + delay < POLL_MAX_MS) {
-        await wait(delay);
-        const p = await get(`progress/${jobId}`);
-        delay = p.status === 429 ? RATE_LIMITED_WAIT_MS : POLL_EVERY_MS;
-        last = p.json ?? p.text;
-        if (p.status === 401 || p.status === 403 || p.status === 404) return maybeBilled(`Bright Data job ${jobId}: progress check returned HTTP ${p.status}`, { snapshot_id: jobId, progress: last });
-        const state = str(asRecord(p.json)?.status);
-        if (state === "failed" || state === "canceled") {
-          return errorResult(`Bright Data job ${jobId} ${state}`, { raw: { snapshot_id: jobId, progress: last }, latencyMs: elapsed(), costUsd: 0 });
-        }
-        if (state !== "ready") continue;
-
-        const dl = await get(`snapshot/${jobId}?format=json`);
-        delay = dl.status === 429 ? RATE_LIMITED_WAIT_MS : POLL_EVERY_MS;
-        last = dl.json ?? dl.text;
-        // 202 is "building" and 409 is "not ready": neither body is an answer. 0, 429 and 5xx can clear.
-        if (dl.status === 202 || dl.status === 409 || dl.status === 429 || dl.status === 0 || dl.status >= 500) continue;
-        if (!dl.ok) return maybeBilled(`Bright Data job ${jobId}: download failed (${dl.error ?? `HTTP ${dl.status}`})`, { snapshot_id: jobId, download: last });
-        return parseBrightDataRecords(req, dl.json, { latencyMs: elapsed(), raw: { snapshot_id: jobId, records: dl.json }, perRecordUsd });
-      }
-      return maybeBilled(`Bright Data job ${jobId} not ready after ${POLL_MAX_MS / 60_000} min`, { snapshot_id: jobId, progress: last });
-    },
+    capture: async (req) => withoutKey(await run(req), env().BRIGHTDATA_API_KEY),
   };
+
+  async function run(req: CaptureRequest): Promise<CaptureResult> {
+    if (req.engine !== "perplexity" || req.runner !== "ui_provider") return errorResult(`brightdata does not support ${req.engine} via ${req.runner}`);
+    const missing = missingConfig();
+    if (missing.length) return errorResult(`Missing ${missing.join(", ")}`, { status: "blocked" });
+    // Without the journal a crash could pay twice, so there is no unjournaled path.
+    if (!req.trigger) return errorResult("Refused: no trigger journal, so a repeat charge could not be prevented", { status: "blocked" });
+
+    const headers = { Authorization: `Bearer ${env().BRIGHTDATA_API_KEY}`, "Content-Type": "application/json" };
+    const started = now();
+    const elapsed = () => now() - started;
+    /** The job may have been billed: count one record rather than none. */
+    const maybeBilled = (error: string, raw: unknown) => errorResult(error, { raw, latencyMs: elapsed(), costUnits: 1, costUsd: usdFor(1, perRecordUsd) });
+
+    const prior = await req.trigger.begin();
+    let jobId = prior.jobId;
+    if (!prior.fresh && !jobId) return maybeBilled("This draw was already triggered and its job id was lost. Not triggered again.", null);
+    if (!jobId) {
+      const input = { url: "https://www.perplexity.ai", prompt: req.prompt, country: req.region.country ?? "US", index: req.drawIndex };
+      const res = await httpJson(fetchImpl, `${BASE}/trigger?dataset_id=${PERPLEXITY_DATASET_ID}&format=json&include_errors=true`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ input: [input] }),
+        timeoutMs: 60_000,
+      });
+      const failed = httpFailure(res);
+      // Status 0 is a timeout or dropped connection: the job may exist.
+      if (failed) return res.status === 0 ? maybeBilled(failed.error ?? "Trigger failed", failed.raw) : failed;
+      jobId = str(asRecord(res.json)?.snapshot_id);
+      if (!jobId || !JOB_ID.test(jobId)) return maybeBilled("Bright Data trigger returned no usable snapshot_id", res.json);
+      // A failed save must not lose a paid answer: keep polling. A later redelivery then refuses to trigger again.
+      await req.trigger.record(jobId).catch(() => {});
+    }
+
+    let last: unknown = null;
+    let delay = POLL_EVERY_MS;
+    const get = (path: string): Promise<HttpResult> =>
+      httpJson(fetchImpl, `${BASE}/${path}`, { headers, timeoutMs: Math.max(1_000, Math.min(60_000, POLL_MAX_MS - elapsed())) });
+    while (elapsed() + delay < POLL_MAX_MS) {
+      await wait(delay);
+      const p = await get(`progress/${jobId}`);
+      delay = p.status === 429 ? RATE_LIMITED_WAIT_MS : POLL_EVERY_MS;
+      last = p.json ?? p.text;
+      if (p.status === 401 || p.status === 403 || p.status === 404) return maybeBilled(`Bright Data job ${jobId}: progress check returned HTTP ${p.status}`, { snapshot_id: jobId, progress: last });
+      const state = str(asRecord(p.json)?.status);
+      if (state === "failed" || state === "canceled") {
+        return errorResult(`Bright Data job ${jobId} ${state}`, { raw: { snapshot_id: jobId, progress: last }, latencyMs: elapsed(), costUsd: 0 });
+      }
+      if (state !== "ready") continue;
+
+      const dl = await get(`snapshot/${jobId}?format=json`);
+      delay = dl.status === 429 ? RATE_LIMITED_WAIT_MS : POLL_EVERY_MS;
+      last = dl.json ?? dl.text;
+      // 202 is "building" and 409 is "not ready": neither body is an answer. 0, 429 and 5xx can clear.
+      if (dl.status === 202 || dl.status === 409 || dl.status === 429 || dl.status === 0 || dl.status >= 500) continue;
+      if (!dl.ok) return maybeBilled(`Bright Data job ${jobId}: download failed (${dl.error ?? `HTTP ${dl.status}`})`, { snapshot_id: jobId, download: last });
+      return parseBrightDataRecords(req, dl.json, { latencyMs: elapsed(), raw: { snapshot_id: jobId, records: dl.json }, perRecordUsd });
+    }
+    return maybeBilled(`Bright Data job ${jobId} not ready after ${POLL_MAX_MS / 60_000} min`, { snapshot_id: jobId, progress: last });
+  }
 }

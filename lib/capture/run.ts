@@ -8,6 +8,7 @@ import { getRawText, putRaw } from "@/lib/rawstore";
 import { paramsHash } from "@/lib/site/providerCall";
 import { createAdapter, type ProviderId } from "./registry";
 import { sourceClassifier } from "./sources";
+import { triggerJournal } from "./triggerJournal";
 import { errorResult, fidelityFor, type CaptureRequest, type CaptureResult, type Engine, type ProviderAdapter, type Region, type Runner } from "./types";
 
 export type DrawPlan = {
@@ -130,6 +131,8 @@ export async function captureDraw(db: Db, plan: DrawPlan, opts: { adapter?: Prov
   if (!budget.allowed) {
     return insertDraw(db, plan, drawId, hash, errorResult(`Refused by cost guard: ${budget.reason}`, { status: "blocked" }), null, { ledger: false, refused: true });
   }
+
+  if (adapter.triggersJobs) req.trigger = triggerJournal(db, plan.provider, hash);
 
   let result: CaptureResult;
   try {

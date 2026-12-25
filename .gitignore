@@ -23,3 +23,5 @@ SerpAPI/
 backups/
 data/raw/
 data/raw-test/
+# Colleague emails allowed to send Scout requests. Only the .example file is committed.
+config/exchange.allowlist

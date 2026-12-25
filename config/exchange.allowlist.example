@@ -1,0 +1,4 @@
+# People who may send Scout requests through the exchange folder. One email per line, "#" starts a comment.
+# Copy to config/exchange.allowlist (gitignored) and put the real addresses there, never here.
+person.one@example.edu
+person.two@example.edu

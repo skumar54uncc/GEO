@@ -12,6 +12,7 @@ import { freezePromptSet } from "@/lib/promptSets";
 import { buildOverview } from "@/lib/overview/summary";
 import { rollupCampaignDashboard } from "@/lib/metrics/rollup";
 import { intakeRequests, type IntakeDeps } from "@/lib/requests/intake";
+import { registerJobs } from "../../worker/jobs";
 import { resetDatabase } from "../helpers";
 import { adaptersOf, energyCampaign, fakeProvider, REQUESTER, requestRow, validRequest } from "./helpers";
 
@@ -229,5 +230,26 @@ describe("G2 poll in the worker", () => {
     await pollExchange(getDb(), () => {}, deps);
     expect(notify).toHaveBeenCalledTimes(1);
     expect(status(r.request_id).status).toBe("awaiting_approval");
+  });
+});
+
+describe("G2 poll timing", () => {
+  const register = async () => {
+    const calls: string[] = [];
+    const boss = new Proxy({}, { get: (_t, fn: string) => async (queue: string, cron?: unknown) => void calls.push(`${fn} ${queue}${typeof cron === "string" ? ` ${cron}` : ""}`) });
+    await registerJobs(boss as unknown as Parameters<typeof registerJobs>[0], () => {});
+    return calls.filter((x) => x.includes("exchange.poll") && !x.startsWith("createQueue") && !x.startsWith("work"));
+  };
+
+  it("runs every five minutes, and starts by itself when Drive is mounted after the worker", async () => {
+    Object.assign(process.env, { SCOUT_EXCHANGE_ENABLED: "true", SCOUT_EXCHANGE_DIR: p("not-mounted-yet") });
+    expect(await register()).toEqual(["schedule exchange.poll */5 * * * *", "send exchange.poll"]);
+    expect(await pollExchange(getDb(), () => {})).toEqual({ enabled: false });
+    fs.mkdirSync(p("not-mounted-yet"));
+    expect(await pollExchange(getDb(), () => {})).toEqual({ enabled: true });
+  });
+
+  it("is not scheduled while the exchange is off", async () => {
+    expect(await register()).toEqual(["unschedule exchange.poll"]);
   });
 });

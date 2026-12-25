@@ -237,14 +237,15 @@ describe("G6 results", () => {
     expect(status(id)).toMatchObject({ status: "failed", reason_code: "not_judged" });
   });
 
-  it("a run the stop-loss paused stays running for the bot, and Scout shows it as paused", async () => {
+  it("a run the stop-loss paused is failed, without the amounts", async () => {
     provider = fakeProvider(1);
     const id = await waiting();
     const cookie = await editor();
     await post(id, cookie);
     await runApproved(id);
-    expect(status(id)).toMatchObject({ status: "running", files: [] });
-    expect((await (await list(req("/api/requests", { cookie }))).json()).requests[0].scan_status).toBe("paused");
+    expect(status(id)).toMatchObject({ status: "failed", reason_code: "stopped", files: [] });
+    expect(JSON.stringify(status(id))).not.toMatch(/\$|cost/i);
+    expect((await (await list(req("/api/requests", { cookie }))).json()).requests[0].reason).toBeTruthy();
   });
 
   it("a failed run, and a run approved from the scan screen, are both followed", async () => {

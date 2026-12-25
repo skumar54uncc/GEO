@@ -240,7 +240,8 @@ export async function registerJobs(boss: PgBoss, log: (msg: string) => void = co
   });
 
   await boss.work(QUEUES.exchangePoll, async () => pollExchange(getDb(), log));
-  if (exchangeConfig(process.env, log).enabled) {
+  // Scheduled even when the folder is missing: Google Drive may be mounted after the worker starts. Each poll checks.
+  if (exchangeConfig(process.env, log).reason !== "off") {
     await boss.schedule(QUEUES.exchangePoll, "*/5 * * * *");
     await boss.send(QUEUES.exchangePoll, {}, JOB_OPTIONS);
   } else await boss.unschedule(QUEUES.exchangePoll);

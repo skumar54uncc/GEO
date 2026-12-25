@@ -12,7 +12,6 @@ export const REQUEST_STATUS_LABEL: Record<string, string> = {
 };
 
 export function requestStatusLabel(status: string, scanStatus: string | null): string {
-  if (status === "running" && scanStatus === "paused") return "Paused by the stop-loss";
   if (status === "running" && (scanStatus === "complete" || scanStatus === "partial")) return "Scoring answers";
   return REQUEST_STATUS_LABEL[status] ?? status;
 }

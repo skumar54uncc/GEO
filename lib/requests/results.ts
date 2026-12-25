@@ -41,6 +41,8 @@ export async function advanceRequest(db: Db, transport: ExchangeTransport, start
     row = await moveTo(db, transport, row, "approved", { userId: scan.approvedBy, set: { decidedBy: scan.approvedBy, decidedAt: scan.approvedAt }, now });
   }
   if (scan.status === "failed") return fail({ code: "scan_failed", reason: "The run failed. Nothing was measured.", detail: scan.pausedReason ?? undefined });
+  // Scout has no resume for a run the stop-loss paused, so waiting for one would hold the request open for good.
+  if (scan.status === "paused") return fail({ code: "stopped", reason: "A safety limit stopped the run before it finished", detail: scan.pausedReason ?? undefined });
   if (scan.status !== "complete" && scan.status !== "partial") {
     const [{ last }] = await db.select({ last: max(draws.capturedAt) }).from(draws).where(eq(draws.scanId, scan.id));
     if (last) await run();

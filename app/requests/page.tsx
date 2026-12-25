@@ -172,7 +172,7 @@ export default function RequestsPage() {
                   <td>{r.campaign}</td>
                   <td>{r.prompts.length}</td>
                   <td>
-                    <StatusBadge tone={r.status === "done" ? "gain" : r.status === "failed" || r.scan_status === "paused" ? "warn" : "none"}>
+                    <StatusBadge tone={r.status === "done" ? "gain" : r.status === "failed" ? "warn" : "none"}>
                       {requestStatusLabel(r.status, r.scan_status)}
                     </StatusBadge>
                   </td>

@@ -19,6 +19,7 @@ import {
   campaigns,
   crawlPages,
   crawlRuns,
+  exchangeRequests,
   memberships,
   organizations,
   prompts,
@@ -52,6 +53,7 @@ type VictimIds = {
   strategyReportId: string;
   scheduleId: string;
   alertId: string;
+  requestId: string;
 };
 
 function listApiRouteFiles(root: string): string[] {
@@ -95,6 +97,7 @@ function idForDynamicSegment(segments: string[], i: number, v: VictimIds): strin
   if (prev === "pages") return v.crawlPageId;
   if (prev === "model-events") return randomUUID();
   if (prev === "alerts") return v.alertId;
+  if (prev === "requests") return v.requestId;
   if (prev === "schedules") return v.scheduleId;
   if (prev === "prompts") return v.promptId;
   return v.campaignId;
@@ -283,6 +286,11 @@ async function seedVictimOrg(): Promise<VictimIds> {
     .values({ orgId: victim.id, campaignId: campaign.id, kind: "blocked", payload: {}, status: "open" })
     .returning();
 
+  const [request] = await db
+    .insert(exchangeRequests)
+    .values({ id: randomUUID(), orgId: victim.id, requestedBy: "x@victim.edu", receivedAt: new Date(), payload: {}, sourceSha256: "x", promptCount: 1, status: "awaiting_approval", scanId: scan.id })
+    .returning();
+
   return {
     orgId: victim.id,
     brandId: brand.id,
@@ -297,6 +305,7 @@ async function seedVictimOrg(): Promise<VictimIds> {
     strategyReportId: sr.id,
     scheduleId: sched.id,
     alertId: alert.id,
+    requestId: request.id,
   };
 }
 
@@ -314,6 +323,7 @@ async function assertNoLeak(res: Response, victim: VictimIds): Promise<void> {
     victim.strategyReportId,
     victim.scheduleId,
     victim.alertId,
+    victim.requestId,
     victim.crawlPageId,
   ];
   for (const secret of secrets) {
@@ -469,6 +479,7 @@ function augment(
       };
     }
     if (relFromApi === "schedules/[id]" && method === "PATCH") body = { enabled: false };
+    if (relFromApi === "requests/[id]" && method === "POST") body = { action: "approve" };
     if (relFromApi === "alerts/[id]/ack" && method === "POST") body = {};
     if (relFromApi === "model-events" && method === "POST") {
       body = { engine: "chatgpt", occurred_on: "2026-11-02", note: "x", source_url: null };

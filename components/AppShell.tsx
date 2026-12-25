@@ -13,6 +13,7 @@ import {
   Download,
   Globe,
   House,
+  Inbox,
   Layers,
   Lightbulb,
   Link2,
@@ -32,6 +33,7 @@ import { safeHref } from "@/lib/url/safeHref";
 import { SessionRoleProvider } from "@/components/SessionRoleContext";
 import type { Role } from "@/lib/auth/roles";
 import type { OrganizationTheme } from "@/lib/contracts/shell";
+import { canMutate } from "@/lib/ui/rbac";
 import { cn } from "@/lib/utils";
 
 /** Client-safe session shapes (do not import server `lib/auth` into the shell). */
@@ -103,6 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(pathname !== "/login");
+  const [pendingRequests, setPendingRequests] = useState(0);
   const [headerAlertCount, setHeaderAlertCount] = useState<number | null>(null);
   const pathCampaignId = campaignIdFromPath(pathname) ?? params.id ?? null;
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(pathCampaignId);
@@ -229,6 +232,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const canSeeRequests = canMutate(session?.user.role);
+  useEffect(() => {
+    if (!canSeeRequests) return;
+    let cancelled = false;
+    const refresh = () =>
+      fetch("/api/requests?count=1", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { pending?: number } | null) => {
+          if (!cancelled) setPendingRequests(j?.pending ?? 0);
+        })
+        .catch(() => {});
+    void refresh();
+    window.addEventListener("scout:requests-changed", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("scout:requests-changed", refresh);
+    };
+  }, [canSeeRequests, pathname]);
+
   const navGroups = useMemo(() => {
     const cid = selectedCampaignId;
     return [
@@ -255,13 +277,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {
         label: "Settings",
         items: [
+          ...(canSeeRequests ? [{ href: "/requests", label: "Requests", icon: Inbox }] : []),
           { href: "/budget", label: "Budget", icon: Wallet },
           { href: "/settings", label: "Settings", icon: SlidersHorizontal },
           { href: "/how-we-measure", label: "How we measure", icon: CircleHelp },
         ],
       },
     ] as const;
-  }, [selectedCampaignId]);
+  }, [selectedCampaignId, canSeeRequests]);
 
   if (pathname === "/login") {
     return (
@@ -430,6 +453,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-hidden
                   />
                   {!iconRail ? <span>{item.label}</span> : null}
+                  {item.href === "/requests" && pendingRequests > 0 ? (
+                    <span
+                      className={cn("rounded-full bg-scout-brand px-1.5 text-[11px] font-semibold leading-[18px] text-white", !iconRail && "ml-auto")}
+                      aria-label={`${pendingRequests} waiting for approval`}
+                      data-testid="requests-badge"
+                    >
+                      {pendingRequests}
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}

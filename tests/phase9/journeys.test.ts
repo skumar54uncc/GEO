@@ -1,5 +1,11 @@
 import { eq } from "drizzle-orm";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
+import path from "path";
+import os from "os";
+import fs from "fs";
+import { LocalFolderTransport } from "@/lib/exchange/localFolder";
+import { intakeRequests } from "@/lib/requests/intake";
+import { adaptersOf, energyCampaign, fakeProvider, REQUESTER, requestRow, validRequest } from "../requests/helpers";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { POST as createCampaignRoute } from "@/app/api/campaigns/route";
 import { GET as optionsRoute } from "@/app/api/campaigns/options/route";
@@ -375,6 +381,45 @@ describe("Phase 9 Playwright journeys (Wave 3)", () => {
       await expectVisible(page.getByRole("heading", { name: report.topic }));
       await page.close();
       await ctx.close();
+    });
+  });
+
+  describe("Journey 7: prompt requests", () => {
+    it("an editor sees the badge, the estimate and the caps, and can decline; a viewer sees none of it", async () => {
+      await resetDatabase();
+      const c = await energyCampaign();
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scout-j7-"));
+      const transport = new LocalFolderTransport(dir);
+      const request = validRequest();
+      fs.writeFileSync(path.join(dir, "requests/inbox/r.json"), JSON.stringify(request));
+      await intakeRequests(c.db, transport, c.orgId, { allowlist: new Set([REQUESTER]), adapters: adaptersOf(fakeProvider()) });
+
+      const editorCtx = await playCookieContext(browser!, server!.baseUrl, await cookieFor("journey7@example.edu", "editor"));
+      const page = await editorCtx.newPage();
+      await page.goto("/requests");
+      await assertLandmarks(page, /^Requests$/);
+      await expectVisible(page.getByTestId("pending-request"));
+      expect(await page.getByTestId("requests-badge").textContent()).toBe("1");
+      expect(await page.getByTestId("request-estimate").textContent()).toBe("$0.24");
+      await expectVisible(page.getByText("DataForSEO", { exact: true }).first());
+      await expectVisible(page.getByRole("button", { name: "Approve and run" }));
+      if (process.env.JOURNEY_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.JOURNEY_SCREENSHOT_DIR, "requests.png"), fullPage: true });
+      await page.getByLabel(/Reason for declining/).fill("Already covered");
+      await page.getByRole("button", { name: "Decline", exact: true }).click();
+      await expectVisible(page.getByTestId("past-requests").getByText("Already covered"));
+      await expectVisible(page.getByText("No requests are waiting"));
+      await page.waitForFunction(() => !document.querySelector('[data-testid="requests-badge"]'));
+      expect((await requestRow(request.request_id as string)).status).toBe("declined");
+      await editorCtx.close();
+
+      const viewerCtx = await playCookieContext(browser!, server!.baseUrl, await cookieFor("journey7v@example.edu", "viewer"));
+      const viewerPage = await viewerCtx.newPage();
+      await viewerPage.goto("/requests");
+      await expectVisible(viewerPage.getByText("Requests are for editors and admins"));
+      expect(await viewerPage.getByRole("link", { name: "Requests" }).count()).toBe(0);
+      expect(await viewerPage.getByRole("button", { name: /Approve/i }).count()).toBe(0);
+      await viewerCtx.close();
+      fs.rmSync(dir, { recursive: true, force: true });
     });
   });
 

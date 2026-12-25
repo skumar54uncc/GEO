@@ -124,6 +124,7 @@ export async function computeScanEstimate(
     cells.push(cell);
     if (missing.length) refusals.push(`${route.provider} is missing ${missing.join(", ")}`);
     if (est.usd === null) refusals.push(`Price unknown for ${route.provider} ${route.engine}; refusing rather than guessing`);
+    if (est.usd === null && cell.note?.startsWith("PRICE NEEDED")) refusals.push(`${route.provider} ${route.engine}: ${cell.note}`);
     const agg = perProvider.get(route.provider) ?? { units: 0, usd: 0 };
     agg.units += est.units * draws;
     agg.usd += (est.usd ?? 0) * draws;

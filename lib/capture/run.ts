@@ -60,6 +60,10 @@ export async function estimateUsd(db: Db, plan: DrawPlan, adapter: ProviderAdapt
   const est = adapter.estimate(requestFor(plan, "estimate"));
   if (est.usd !== null) return est;
   const account = await getProviderAccount(db, plan.orgId, plan.provider);
+  if (est.priceNeeded) {
+    const unit = Number(account?.creditUnitUsd);
+    return unit > 0 ? { units: est.units, usd: est.units * unit, note: "unit price set in Settings" } : { units: est.units, usd: null, note: est.note };
+  }
   return { ...est, usd: unitsToUsd(est.units, account?.creditUnitUsd) };
 }
 

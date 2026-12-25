@@ -93,7 +93,13 @@ export function aioStateFor(status: DrawStatus): AioState {
   return status === "ok" ? "shown" : status === "empty" ? "not_shown" : status === "blocked" ? "blocked" : "failed";
 }
 
-export type Estimate = { units: number; usd: number | null; note?: string };
+export type Estimate = {
+  units: number;
+  usd: number | null;
+  note?: string;
+  /** The provider charges, but its price is not confirmed. Only a unit price above zero from Settings can stand in. */
+  priceNeeded?: true;
+};
 
 export interface ProviderAdapter {
   id: string;

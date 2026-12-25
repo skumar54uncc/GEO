@@ -85,7 +85,10 @@ export function createBrightDataAdapter(deps: Deps = {}): ProviderAdapter {
     triggersJobs: true,
     supports: (engine, runner) => engine === "perplexity" && runner === "ui_provider",
     missingConfig,
-    estimate: () => ({ units: 1, usd: perRecordUsd, note: "one record per draw" }),
+    estimate: () =>
+      perRecordUsd !== null && perRecordUsd > 0
+        ? { units: 1, usd: perRecordUsd, note: "one record per draw" }
+        : { units: 1, usd: null, priceNeeded: true, note: "PRICE NEEDED: Bright Data's price per Perplexity record is not confirmed" },
     capture: async (req) => withoutKey(await run(req), env().BRIGHTDATA_API_KEY),
   };
 

@@ -109,7 +109,7 @@ If paused, record `scanId`, `pausedReason`, and alert payloads before resume or 
 Do this once the pilot has passed the checks above. Create one schedule per campaign, on its frozen core set. Scout does not create schedules by itself.
 
 1. **Settings → Schedules**: pick the campaign, its frozen core prompt set and **monthly**. Press estimate, read the price per run, then approve it. The first run is one month later unless you set a date.
-2. **Decide whether each run needs your click.** A schedule created on this screen gets a per-run cap equal to the price you approved, and then **starts paid runs by itself** while the price stays within that cap. To approve each run yourself, remove the cap. The run is then planned on time and waits for you. The screen has no field for this, so run it in the browser console while signed in to Scout, with the schedule's id:
+2. **Decide whether each run needs your click.** Auto-start is the default (decided 2026-12-25). A schedule created on this screen gets a per-run cap equal to the price you approved, and then **starts paid runs by itself** while the price stays within that cap. To approve each run yourself, remove the cap. The run is then planned on time and waits for you. The screen has no field for this, so run it in the browser console while signed in to Scout, with the schedule's id:
 
    ```js
    await fetch("/api/schedules/SCHEDULE_ID", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ budget_cap_usd: null }) }).then((r) => r.json())

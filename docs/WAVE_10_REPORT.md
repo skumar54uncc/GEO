@@ -21,7 +21,7 @@ No paid call was made. Every provider and Fireworks call was mocked. The exchang
 | G6 request results | Done | `f9b2dbc` (code in `0903f5f`), `2b407ee` | `tests/requests/approval.test.ts` |
 | H1 change record and form | Done | `d1563d0` | `tests/experiments/compare.test.ts`, Journey 8 |
 | H2 comparison, H3 pack section, H4 tests | Done, one commit | `63dca87` | `tests/experiments/compare.test.ts` |
-| I1 monthly schedule guide | Done, **see conflict 1** | `2fb5e34` | none (docs) |
+| I1 monthly schedule guide | Done, see item 1 in section 5 | `2fb5e34` | none (docs) |
 | I2 launchd templates | Done, not installed | `e86f08e` | `tests/exchange/contract.test.ts` |
 | J contract, architecture, backlog | Done | `ff12eae` | `tests/exchange/contract.test.ts` checks the contract against the code |
 
@@ -240,7 +240,7 @@ Both demo scans carry the same date because the demo data is created in one go.
 
 Conflicts between the prompt and the code:
 
-1. **Schedules can spend without your click.** You asked that no schedule can approve a scan. The existing schedule feature does: a schedule made in Settings gets a cap equal to the approved price and starts runs by itself within it. I did not change it. The runbook shows how to remove the cap so each run waits for you. Should that be the default?
+1. **Schedules can spend without your click.** You asked that no schedule can approve a scan. The existing schedule feature does: a schedule made in Settings gets a cap equal to the approved price and starts runs by itself within it. I did not change it. **Decided 2026-12-25: keep auto-start.** Approving a schedule and its price per run is the approval for its later runs within that cap. Exchange requests still need a click every time. The runbook shows how to remove the cap from a single schedule.
 2. **Region.** Your example uses `charlotte`; Scout's key is `charlotte_metro`. Both are accepted.
 3. **Re-estimate rule.** It compares with an earlier approved price, and a new request has none. It is applied when you approve: over 20% up means you must approve again.
 

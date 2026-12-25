@@ -35,7 +35,7 @@ The skipped test needs the private `data/tracker.db`, which the clean clones use
 
 **6. Look at these first**
 
-1. **Schedules can spend without your click.** A schedule made in Settings starts paid runs by itself within its cap. That conflicts with your rule. I left it alone; the runbook shows how to make each run wait for you.
+1. **Schedules start paid runs by themselves** within the cap you approved. Decided 2026-12-25: keep it this way. Exchange requests still need a click every time.
 2. `docs/SCOUT_EXCHANGE_CONTRACT.md`, before building the bot. Check one point above all: `outbox/latest` holds only the campaign scanned last.
 3. The Part 1 frozen code diff, and whether Bright Data is worth keeping while its scraper is down.
 

@@ -1,4 +1,5 @@
 import { createAnthropicAdapter } from "./adapters/anthropic";
+import { createBrightDataAdapter } from "./adapters/brightdata";
 import type { AdapterDeps } from "./adapters/common";
 import { createDataForSeoAdapter } from "./adapters/dataforseo";
 import { createGeminiAdapter } from "./adapters/gemini";
@@ -8,7 +9,7 @@ import { createPerplexityAdapter } from "./adapters/perplexity";
 import { createSerpApiAdapter } from "./adapters/serpapi";
 import type { Engine, ProviderAdapter, Runner } from "./types";
 
-export const PROVIDER_IDS = ["dataforseo", "openai", "anthropic", "perplexity", "gemini", "serpapi", "local_serp"] as const;
+export const PROVIDER_IDS = ["dataforseo", "openai", "anthropic", "perplexity", "gemini", "serpapi", "local_serp", "brightdata"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export type Route = { engine: Engine; runner: Runner; provider: ProviderId };
@@ -31,7 +32,7 @@ export const ROUTES: Record<Engine, { primary: Route; fallback: Route | null; pa
     parity: [],
   },
   perplexity: {
-    // Campus IT bans third-party Perplexity UI scrapers. DataForSEO has no Perplexity UI scraper;
+    // DataForSEO has no Perplexity UI scraper;
     // sonar via LLM Responses is the approved medium-fidelity primary. Never label these draws as UI.
     primary: { engine: "perplexity", runner: "api_search", provider: "dataforseo" },
     fallback: { engine: "perplexity", runner: "api_search", provider: "perplexity" },
@@ -78,6 +79,8 @@ export function createAdapter(id: ProviderId, deps: AdapterDeps = {}): ProviderA
       return createSerpApiAdapter(deps);
     case "local_serp":
       return createLocalSerpAdapter(deps);
+    case "brightdata":
+      return createBrightDataAdapter(deps);
     default: {
       const _exhaustive: never = id;
       throw new Error(`Unknown provider: ${String(_exhaustive)}`);

@@ -15,6 +15,13 @@ export const DATAFORSEO = {
 /** Per tool call. Anthropic and OpenAI: $10 per 1,000. Perplexity standard web_search: $2.50 per 1,000. */
 export const SEARCH_CALL_USD = { anthropic: 0.01, openai: 0.01, perplexity: 0.0025, gemini: 0.014 } as const;
 
+/**
+ * Bright Data, per Perplexity record. PRICE NEEDED: on 2026-12-25 https://brightdata.com/pricing/web-scraper-api listed
+ * $1.50 per 1,000 records for the scraper API in general, but no page read states the Perplexity price. Null refuses
+ * the series. Set it here, with the source and date, once Bright Data confirms it.
+ */
+export const BRIGHTDATA_PER_RECORD_USD: number | null = null;
+
 /** USD per 1M tokens, input and output, standard tier. Unknown models have no entry: cost is null. */
 export const TOKEN_RATES: Record<string, { in: number; out: number }> = {
   "claude-opus-5-5": { in: 4, out: 20 },

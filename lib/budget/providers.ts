@@ -12,6 +12,7 @@ export type ProviderBudgetRole =
   | "parity_check"
   | "fallback"
   | "calibration"
+  | "optional"
   | "blocked";
 
 export type BudgetProviderMeta = {
@@ -30,6 +31,7 @@ export const BUDGET_PROVIDER_META: BudgetProviderMeta[] = [
   { id: "openai", displayName: "OpenAI", role: "calibration", roleLabel: "calibration only" },
   { id: "anthropic", displayName: "Anthropic", role: "calibration", roleLabel: "calibration only" },
   { id: "gemini", displayName: "Gemini", role: "calibration", roleLabel: "calibration only" },
+  { id: "brightdata", displayName: "Bright Data", role: "optional", roleLabel: "optional add-on" },
 ];
 
 const DRAWS = 3;

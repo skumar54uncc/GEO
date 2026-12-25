@@ -31,6 +31,16 @@ export type Region = {
   timezone: string | null;
 };
 
+/**
+ * Remembers that a paid job was started for one draw, so a crash or a redelivered job resumes it instead of
+ * paying again. Only adapters that trigger and then poll use it.
+ */
+export interface TriggerJournal {
+  /** Call before the paid request. fresh is true exactly once per draw; otherwise jobId is what was recorded. */
+  begin(): Promise<{ fresh: boolean; jobId: string | null }>;
+  record(jobId: string): Promise<void>;
+}
+
 export interface CaptureRequest {
   drawId: string;
   engine: Engine;
@@ -38,6 +48,7 @@ export interface CaptureRequest {
   prompt: string;
   region: Region;
   drawIndex: number;
+  trigger?: TriggerJournal;
 }
 
 export type CaptureCitation = {

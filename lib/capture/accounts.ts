@@ -15,6 +15,8 @@ export const CAPTURE_PROVIDER_DEFAULTS: Record<ProviderId, { monthlyBudgetUsd: s
   // Free tier: 250 searches a month. A page_token answer uses 2.
   serpapi: { monthlyBudgetUsd: null, perScanCapUsd: null, perRunCapUnits: 60, creditUnitUsd: "0" },
   local_serp: { monthlyBudgetUsd: null, perScanCapUsd: null, perRunCapUnits: 200, creditUnitUsd: "0" },
+  // Optional Perplexity UI series, off by default.
+  brightdata: { monthlyBudgetUsd: "10", perScanCapUsd: "5", perRunCapUnits: null, creditUnitUsd: null },
 };
 
 export async function ensureCaptureProviders(db: Db, orgId: string): Promise<void> {
